@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ボール進化育成メダルゲーム - Grow Pusher</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+
+<body>
+  <main class="app-shell">
+    <!-- 1. 3Dプッシャー＆背面モニター統合ビューポート (pusher.png 準拠) -->
+    <section class="viewport-stage">
+      <div id="pusher-canvas-container" class="pusher-canvas-container"></div>
+      <button id="btn-rename-ball" type="button" class="overlay-rename-btn" title="ボールの名前を変更">✎ 名前変更</button>
+      <div class="viewport-guide-pill">盤面クリック／ドラッグでメダル投入・背面モニター操作可</div>
+      <div id="toast-layer" class="toast-layer"></div>
+
+      <!-- クルーン・JPC時のみ表示される実況テロップ枠 (HUDバー直下・クルーン上部に配置) -->
+      <section id="commentary-box" class="commentary-banner is-hidden" data-tone="normal" aria-live="polite">
+        <span class="commentary-mic" aria-hidden="true">🎙️</span>
+        <div id="commentary-text" class="commentary-text">実況：準備中…</div>
+      </section>
+
+      <!-- Step 3/4: 3Dランクアップクルーン・JPC用 透過HUDオーバーレイ (ドラッグ傾け受付) -->
+      <section id="kruun-overlay" class="kruun-overlay is-hidden" aria-label="クルーン・JPC抽選">
+        <div class="kruun-hud-bar">
+          <span id="kruun-title" class="kruun-title">🌀 ランクアップクルーン</span>
+          <span id="kruun-rank-badge" class="kruun-rank-badge">白</span>
+          <span id="kruun-tilt-label" class="kruun-tilt-label">ドラッグ／矢印キーで傾け可</span>
+        </div>
+        <div id="jpc-checker-progress" class="jpc-checker-progress is-hidden">
+          <div class="jpc-checker-label-row">
+            <span id="jpc-checker-sector-label">チェッカー待機中</span>
+            <strong id="jpc-checker-sec-label">0.0 / 3.0s</strong>
+          </div>
+          <div class="jpc-checker-track">
+            <div id="jpc-checker-fill" class="jpc-checker-fill"></div>
+          </div>
+        </div>
+        <div id="kruun-result-banner" class="kruun-result-banner is-hidden">結果</div>
+      </section>
+
+      <!-- JP盤上払い出し専用 祝福演出オーバーレイ（操作透過） -->
+      <section id="jp-payout-overlay" class="jp-payout-overlay is-hidden" data-jp-kind="grow" aria-live="polite">
+        <div class="jp-payout-frame"></div>
+        <div class="jp-payout-banner">
+          <div id="jp-payout-title" class="jp-payout-title">🌟 GROW JACKPOT PAYOUT!! 🌟</div>
+          <div id="jp-payout-sub" class="jp-payout-sub">払い出し中</div>
+        </div>
+      </section>
+    </section>
+
+    <!-- 3. 下部操作バー (歯車 / AUTO / ITEM / 実績) -->
+    <nav class="bottom-controls" aria-label="操作パネル">
+      <button id="btn-settings" type="button" class="ctrl-btn ctrl-btn-gear" title="設定">⚙️</button>
+      <button id="btn-auto" type="button" class="ctrl-btn ctrl-btn-auto">AUTO (5枚)</button>
+      <button id="btn-item" type="button" class="ctrl-btn ctrl-btn-item">ITEM</button>
+      <button id="btn-achievements" type="button" class="ctrl-btn ctrl-btn-achievements">🏆 実績</button>
+    </nav>
+  </main>
+
+  <!-- 白玉命名モーダル -->
+  <div id="naming-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true"
+    aria-labelledby="naming-modal-title">
+    <div class="modal-card">
+      <h2 id="naming-modal-title" class="modal-title">白いボールが排出されました！名前をつけよう</h2>
+      <div class="naming-preview-wrap">
+        <img id="naming-ball-preview" class="naming-ball-preview" alt="白玉プレビュー"
+          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+      </div>
+      <input id="naming-input" type="text" class="pastel-input" maxlength="14" placeholder="名前を入力（例：まるお）"
+        autocomplete="off" />
+      <p id="naming-auto-note" class="modal-note">未入力時は「たまお / たまこ」からランダム設定</p>
+      <div class="modal-actions">
+        <button id="btn-naming-confirm" type="button" class="primary-pastel-btn">この名前で投入！</button>
+        <button id="btn-naming-random" type="button" class="secondary-pastel-btn">おまかせ（たまお/たまこ）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 設定モーダル -->
+  <div id="settings-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2 class="modal-title">⚙️ 設定・アセット確認</h2>
+
+      <div class="slider-setting-box">
+        <div class="slider-label-row">
+          <span class="section-subhead">AUTO一括投入枚数（プッシャー最前進時）</span>
+          <strong id="label-auto-burst-value" class="slider-value-pill">5枚</strong>
+        </div>
+        <input id="slider-auto-burst" type="range" class="pastel-range" min="1" max="10" step="1" value="5" />
+      </div>
+
+      <div class="slider-setting-box">
+        <div class="slider-label-row">
+          <span class="section-subhead">BGM音量</span>
+          <strong id="label-bgm-volume" class="slider-value-pill">50%</strong>
+        </div>
+        <input id="slider-bgm-volume" type="range" class="pastel-range" min="0" max="100" step="5" value="50" />
+
+        <div class="slider-label-row">
+          <span class="section-subhead">SE（効果音）音量</span>
+          <strong id="label-se-volume" class="slider-value-pill">75%</strong>
+        </div>
+        <input id="slider-se-volume" type="range" class="pastel-range" min="0" max="100" step="5" value="75" />
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-toggle-camera" type="button" class="secondary-pastel-btn">視点：標準アングル</button>
+        <button id="btn-toggle-mute" type="button" class="secondary-pastel-btn">音声：ON 🔊</button>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-settings-rename" type="button" class="secondary-pastel-btn">✎ ボールの名前を変更</button>
+        <button id="btn-free-refill" type="button" class="secondary-pastel-btn">🎁 無料補給（+100枚）</button>
+      </div>
+
+      <p class="section-subhead">💾 セーブデータ JSONバックアップ</p>
+      <div class="backup-box">
+        <div class="modal-actions">
+          <button id="btn-export-json" type="button" class="secondary-pastel-btn">JSON保存＆表示</button>
+          <button id="btn-copy-json" type="button" class="secondary-pastel-btn">コピー</button>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-import-json-file" type="button" class="secondary-pastel-btn">ファイル読込</button>
+          <button id="btn-import-json-text" type="button" class="primary-pastel-btn">テキストから復元</button>
+          <input id="input-import-json-file" type="file" accept=".json,application/json" class="is-hidden" />
+        </div>
+        <textarea id="textarea-backup-json" class="pastel-textarea" rows="4"
+          placeholder="ここにバックアップJSONを貼り付けるか、「JSON保存＆表示」で出力できます"></textarea>
+        <p id="backup-status-msg" class="modal-note"></p>
+      </div>
+
+      <p class="section-subhead">⚠️ データ初期化</p>
+      <div class="modal-actions">
+        <button id="btn-settings-reset-all" type="button" class="danger-pastel-btn">🗑️ セーブデータを完全初期化</button>
+      </div>
+
+      <p class="section-subhead">image/ 配下 全11アセット読込ステータス</p>
+      <ul id="asset-status-list" class="asset-status-list"></ul>
+      <p class="section-subhead">audio/ 色別BGM・音源ステータス（任意ファイル名OK・複数曲はランダム再生）</p>
+      <div class="modal-actions">
+        <button id="btn-load-audio-folder" type="button" class="secondary-pastel-btn">📁 audioフォルダ読込（リネーム不要）</button>
+        <input id="input-audio-folder" type="file" webkitdirectory multiple class="is-hidden" />
+      </div>
+      <p id="audio-folder-status" class="modal-note">audio/bgm/色名/ にファイルを入れるだけで変更可（file:// 直開き時は update_audio_list.bat または上のボタンで反映）</p>
+      <ul id="audio-status-list" class="asset-status-list"></ul>
+      <div class="modal-actions">
+        <button type="button" class="primary-pastel-btn" data-close-modal>閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 実績モーダル（内容は今後決定・基本プレイ統計を表示） -->
+  <div id="achievements-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2 class="modal-title">🏆 実績・プレイ記録</h2>
+      <div id="achievements-stats-grid" class="stats-grid">
+        <div class="stat-tile">
+          <span class="stat-label">総投入枚数</span>
+          <strong id="stat-total-inserted" class="stat-value">0</strong>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">総獲得枚数</span>
+          <strong id="stat-total-won" class="stat-value">0</strong>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">最高到達ランク</span>
+          <strong id="stat-highest-rank" class="stat-value">白</strong>
+        </div>
+      </div>
+      <p id="achievements-progress-label" class="section-subhead">解除済み: 0 / 50</p>
+      <div class="ach-tabs" role="tablist" aria-label="実績カテゴリ">
+        <button type="button" class="ach-tab-btn is-active" data-ach-filter="all">すべて (50)</button>
+        <button type="button" class="ach-tab-btn" data-ach-filter="normal">通常 (24)</button>
+        <button type="button" class="ach-tab-btn" data-ach-filter="growth">育成・抽選 (26)</button>
+      </div>
+      <ul id="achievements-list" class="achievement-list"></ul>
+      <p class="modal-note">※旧マップ探索式のキーとは完全分離して保存されます</p>
+      <div class="modal-actions">
+        <button type="button" class="primary-pastel-btn" data-close-modal>閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- アイテムモーダル (Step 4 完全UI) -->
+  <div id="item-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2 class="modal-title">🎒 アイテムインベントリ</h2>
+      <div class="item-top-row">
+        <p id="item-capacity-label" class="section-subhead">所持枠: 0 / 5</p>
+        <button id="btn-item-expand" type="button" class="secondary-pastel-btn item-expand-btn">枠+1（500枚）</button>
+      </div>
+      <div id="item-active-effects" class="chip-grid"></div>
+      <p id="item-lock-banner" class="item-lock-banner is-hidden">🔒 予約・体験ストック処理完了まで他のアイテムは使用できません</p>
+      <div id="item-inventory-list" class="item-list"></div>
+      <div class="modal-actions">
+        <button type="button" class="primary-pastel-btn" data-close-modal>閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- アイテム満杯時：入れ替え or メダル換算選択モーダル -->
+  <div id="item-overflow-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2 class="modal-title">⚠️ インベントリ満杯！</h2>
+      <p id="item-overflow-desc" class="section-subhead">獲得アイテムの扱いを選択してください</p>
+      <div id="item-overflow-replace-list" class="item-list"></div>
+      <div class="modal-actions">
+        <button id="btn-overflow-cash-in" type="button" class="primary-pastel-btn">メダルに換算する（+50WIN）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- グロウJP ダブルアップ挑戦選択モーダル -->
+  <div id="double-up-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2 class="modal-title">✨ グロウJP 獲得！ ✨</h2>
+      <div class="double-up-amount-box">
+        <span class="stat-label">現在の獲得予定JP</span>
+        <strong id="double-up-current-amount" class="double-up-amount">1000 WIN</strong>
+      </div>
+      <p class="modal-note">ダブルアップに挑戦しますか？（成功×2：37.5% ／ 大成功×3：12.5% ／ 失敗：50%）</p>
+      <div class="modal-actions">
+        <button id="btn-double-up-challenge" type="button" class="primary-pastel-btn">🔥 ダブルアップ挑戦！</button>
+        <button id="btn-double-up-collect" type="button" class="secondary-pastel-btn">💰 このまま確定して受け取る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 隠しデバッグパネル (3D背面モニター: MEDAL -> 🏆 -> 右リール -> 中リール -> 左リール) -->
+  <div id="debug-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2 class="modal-title">🛠️ 隠しデバッグパネル</h2>
+      <p class="section-subhead">ランク直接変更（8色ラフ顔＆球体確認）</p>
+      <div id="debug-rank-buttons" class="chip-grid"></div>
+
+      <p class="section-subhead">フェイシャル表情差分テスト（6種）</p>
+      <div id="debug-expr-buttons" class="chip-grid"></div>
+
+      <p class="section-subhead">物理・摩擦リアルタイム調整（world.contactmaterials 即時更新）</p>
+      <div class="slider-setting-box">
+        <div class="slider-label-row">
+          <span class="section-subhead">coinFriction (0〜0.5)</span>
+          <strong id="label-dbg-coin-friction" class="slider-value-pill">0.00005</strong>
+        </div>
+        <input id="slider-dbg-coin-friction" type="range" class="pastel-range" min="0" max="0.5" step="0.00005" value="0.00005" />
+
+        <div class="slider-label-row">
+          <span class="section-subhead">pusherFriction (0〜0.5)</span>
+          <strong id="label-dbg-pusher-friction" class="slider-value-pill">0.0050</strong>
+        </div>
+        <input id="slider-dbg-pusher-friction" type="range" class="pastel-range" min="0" max="0.5" step="0.0005" value="0.005" />
+
+        <div class="slider-label-row">
+          <span class="section-subhead">stageFriction (0〜0.2)</span>
+          <strong id="label-dbg-stage-friction" class="slider-value-pill">0.0010</strong>
+        </div>
+        <input id="slider-dbg-stage-friction" type="range" class="pastel-range" min="0" max="0.2" step="0.0001" value="0.001" />
+
+        <div class="slider-label-row">
+          <span class="section-subhead">pusherTiltDegrees (0〜6°)</span>
+          <strong id="label-dbg-pusher-tilt" class="slider-value-pill">2.0°</strong>
+        </div>
+        <input id="slider-dbg-pusher-tilt" type="range" class="pastel-range" min="0" max="6" step="0.1" value="2.0" />
+
+        <div class="slider-label-row">
+          <span class="section-subhead">frontSlopeHeight (0〜0.50)</span>
+          <strong id="label-dbg-front-slope-height" class="slider-value-pill">0.16</strong>
+        </div>
+        <input id="slider-dbg-front-slope-height" type="range" class="pastel-range" min="0" max="0.5" step="0.01" value="0.16" />
+
+        <div class="slider-label-row">
+          <span class="section-subhead">chackerSizePercent (40〜140%)</span>
+          <strong id="label-dbg-chacker-size" class="slider-value-pill">80%</strong>
+        </div>
+        <input id="slider-dbg-chacker-size" type="range" class="pastel-range" min="40" max="140" step="5" value="80" />
+      </div>
+
+      <p class="section-subhead">スロット確率リアルタイム調整</p>
+      <div class="slider-setting-box">
+        <div class="slider-label-row">
+          <span class="section-subhead">通常スロット当選確率 baseWinProb (0〜100%)</span>
+          <strong id="label-dbg-slot-base-win" class="slider-value-pill">14.0%</strong>
+        </div>
+        <input id="slider-dbg-slot-base-win" type="range" class="pastel-range" min="0" max="1.0" step="0.01" value="0.14" />
+
+        <div class="slider-label-row">
+          <span class="section-subhead">確変中NEO確変確率 kakuhenNeoProb (0〜20%)</span>
+          <strong id="label-dbg-slot-kakuhen-neo" class="slider-value-pill">0.3%</strong>
+        </div>
+        <input id="slider-dbg-slot-kakuhen-neo" type="range" class="pastel-range" min="0" max="0.2" step="0.001" value="0.003" />
+
+        <div class="slider-label-row">
+          <span class="section-subhead">確変倍率 kakuhenProbMult (1〜5x)</span>
+          <strong id="label-dbg-slot-kakuhen-mult" class="slider-value-pill">2.0x</strong>
+        </div>
+        <input id="slider-dbg-slot-kakuhen-mult" type="range" class="pastel-range" min="1.0" max="5.0" step="0.1" value="2.0" />
+
+        <div class="slider-label-row">
+          <span class="section-subhead">NEO確変倍率 neoKakuhenProbMult (1〜8x)</span>
+          <strong id="label-dbg-slot-neo-mult" class="slider-value-pill">2.0x</strong>
+        </div>
+        <input id="slider-dbg-slot-neo-mult" type="range" class="pastel-range" min="1.0" max="8.0" step="0.1" value="2.0" />
+      </div>
+
+      <p class="section-subhead">Step 2 進化・スロット検証</p>
+      <div class="modal-actions">
+        <button id="btn-debug-evolve-1" type="button" class="secondary-pastel-btn">+1進化</button>
+        <button id="btn-debug-evolve-2" type="button" class="secondary-pastel-btn">+2進化</button>
+        <button id="btn-debug-reset-white" type="button" class="secondary-pastel-btn">白リセット</button>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-debug-force-odd" type="button" class="secondary-pastel-btn">強制 奇数(確変)</button>
+        <button id="btn-debug-force-seven" type="button" class="secondary-pastel-btn">強制 777(NEO)</button>
+        <button id="btn-debug-force-even" type="button" class="secondary-pastel-btn">強制 偶数</button>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-debug-force-comeback" type="button" class="secondary-pastel-btn">強制 復活揺れ</button>
+        <button id="btn-debug-force-gekiatsu" type="button" class="secondary-pastel-btn">強制 激熱演出</button>
+      </div>
+
+      <p class="section-subhead">Step 3/4 クルーン・JPC・アイテム検証</p>
+      <div class="modal-actions">
+        <select id="select-dbg-kruun-pocket" class="pastel-input" aria-label="クルーン出目固定">
+          <option value="random">出目：ランダム</option>
+        </select>
+        <button id="btn-debug-start-kruun" type="button" class="primary-pastel-btn">クルーン即起動</button>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-debug-start-grow-jpc" type="button" class="secondary-pastel-btn">グロウJPC即起動</button>
+        <button id="btn-debug-start-rainbow-jpc" type="button" class="secondary-pastel-btn">レインボーJPC即起動</button>
+        <button id="btn-debug-start-double-up" type="button" class="secondary-pastel-btn">ダブルアップ即起動</button>
+      </div>
+      <div class="modal-actions">
+        <select id="select-dbg-grant-item" class="pastel-input" aria-label="付与アイテム選択"></select>
+        <button id="btn-debug-grant-item" type="button" class="primary-pastel-btn">アイテム付与</button>
+      </div>
+
+      <p class="section-subhead">クイック操作</p>
+      <div class="modal-actions">
+        <button id="btn-debug-add-medals" type="button" class="secondary-pastel-btn">メダル +200枚</button>
+        <button id="btn-debug-add-stock" type="button" class="secondary-pastel-btn">保留 +2（回転確認）</button>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-debug-reset-name" type="button" class="secondary-pastel-btn">命名リセット</button>
+        <button id="btn-debug-reset-physics" type="button" class="secondary-pastel-btn">物理設定を初期値に戻す</button>
+        <button id="btn-debug-reset-slot" type="button" class="secondary-pastel-btn">スロット確率を初期値に戻す</button>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-debug-reset-all" type="button" class="danger-pastel-btn">🗑️ セーブ完全初期化</button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="primary-pastel-btn" data-close-modal>閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 外部ライブラリ (file:// 直開き・ローカルサーバー両対応) -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <!-- アプリケーションスクリプト (依存順ロード) -->
+  <script defer src="./js/config.js"></script>
+  <script defer src="./js/jpc-comments.js"></script>
+  <script defer src="./js/state.js"></script>
+  <script defer src="./js/audio-manifest.js"></script>
+  <script defer src="./js/audio.js"></script>
+  <script defer src="./js/commentary.js"></script>
+  <script defer src="./js/ball-face.js"></script>
+  <script defer src="./js/physics-pusher.js"></script>
+  <script defer src="./js/slot.js"></script>
+  <script defer src="./js/items.js"></script>
+  <script defer src="./js/achievements.js"></script>
+  <script defer src="./js/kruun-jpc.js"></script>
+  <script defer src="./js/ui-debug.js"></script>
+  <script defer src="./js/main.js"></script>
+</body>
+
+</html>
