@@ -381,7 +381,7 @@
     },
 
     physics: {
-      physicsPresetVersion: 10,
+      physicsPresetVersion: 11,
       fixedTimeStep: 1 / 60,
       maxSubSteps: 3,
       maxDeltaSec: 0.05,
@@ -399,7 +399,7 @@
       coinRestitution: 0.15,
       pusherRestitution: 0.1,
       medalRadius: 0.68,
-      medalThickness: 0.22,
+      medalThickness: 0.147,
       medalMass: 1.0,
       maxActiveMedals: 600,
       ballRadius: 0.86,
