@@ -392,7 +392,7 @@
       pusherBaseZ: -2.6,
       frontSlopeHeight: 0.1,
       chackerSizePercent: 80,
-      sideHoleSizePercent: 50,
+      sideHoleSizePercent: 55,
       sideHoleHeight: 0.4,
       stageFriction: 0.001,
       coinFriction: 0.00005,
@@ -443,9 +443,9 @@
 
     jpc: {
       growCheckerHoldSec: 3.0,
-      growDiscRotationSec: 10.0,
+      growDiscRotationSec: 8.0,
       growPoleRadius: 0.42,
-      growPoleRestitution: 0.9,
+      growPoleRestitution: 0.98,
       growPoleJitterRad: 0.42,
       growPoleCounterSpinBiasRad: -0.22,
       growStages: [
