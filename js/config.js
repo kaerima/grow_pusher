@@ -399,7 +399,7 @@
       coinRestitution: 0.15,
       pusherRestitution: 0.1,
       medalRadius: 0.68,
-      medalThickness: 0.17,
+      medalThickness: 0.2,
       medalMass: 1.0,
       maxActiveMedals: 600,
       ballRadius: 0.86,
