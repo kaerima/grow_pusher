@@ -392,6 +392,8 @@
       pusherBaseZ: -2.6,
       frontSlopeHeight: 0.1,
       chackerSizePercent: 80,
+      sideHoleSizePercent: 100,
+      sideHoleHeight: 0.34,
       stageFriction: 0.001,
       coinFriction: 0.00005,
       pusherFriction: 0.005,

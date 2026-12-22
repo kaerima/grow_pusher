@@ -61,6 +61,16 @@
   let leftSlopeBody = /** @type {any} */ (null);
   let rightSlopeBody = /** @type {any} */ (null);
 
+  // 左右の横穴（下段サイドウォール＆横穴長さブロッカー）
+  let leftLowerWallMesh = /** @type {any} */ (null);
+  let rightLowerWallMesh = /** @type {any} */ (null);
+  let leftLowerWallBody = /** @type {any} */ (null);
+  let rightLowerWallBody = /** @type {any} */ (null);
+  let leftSideHoleBlockerMesh = /** @type {any} */ (null);
+  let rightSideHoleBlockerMesh = /** @type {any} */ (null);
+  let leftSideHoleBlockerBody = /** @type {any} */ (null);
+  let rightSideHoleBlockerBody = /** @type {any} */ (null);
+
   /** @type {ActiveMedal[]} */
   const activeMedals = [];
   let sharedMedalGeo = /** @type {any} */ (null);
@@ -424,6 +434,80 @@
     }
 
     updateFrontSlopesAndChacker();
+    updateSideHoles();
+  }
+
+  /**
+   * sideHoleSizePercent (0〜100%) と sideHoleHeight (0〜1.0) に応じて左右の横穴スリットを即時更新する
+   */
+  function updateSideHoles() {
+    if (
+      !leftLowerWallMesh || !rightLowerWallMesh || !leftLowerWallBody || !rightLowerWallBody ||
+      !leftSideHoleBlockerMesh || !rightSideHoleBlockerMesh || !leftSideHoleBlockerBody || !rightSideHoleBlockerBody
+    ) {
+      return;
+    }
+    const CANNON = global.CANNON;
+    const pCfg = ConfigMod.CONFIG.physics;
+    const rawPct = Number(pCfg.sideHoleSizePercent);
+    const holePct = Number.isFinite(rawPct) ? Math.max(0, Math.min(100, rawPct)) : 100;
+    const rawH = Number(pCfg.sideHoleHeight);
+    const holeH = Number.isFinite(rawH) ? Math.max(0, Math.min(1.0, rawH)) : 0.34;
+
+    const lowerWallEndZ = FIELD.frontDropZ + 0.35;
+    const lowerWallLen = lowerWallEndZ - FIELD.sideWallEndZ;
+    const lowerWallCenterZ = (lowerWallEndZ + FIELD.sideWallEndZ) * 0.5;
+    const skirtTopY = 2.34;
+    const wallW = 0.7;
+
+    // 1. 下段サイドウォール上部（底面 Y = holeH、上面 Y = 2.34 固定でレール天面パネルと常に一致）
+    const upperWallH = Math.max(0.2, skirtTopY - holeH);
+    const upperWallCenterY = holeH + upperWallH * 0.5;
+
+    const applyBox = function applyWallBox(mesh, body, cx, cy, cz, w, h, d, visible) {
+      mesh.visible = visible;
+      if (!visible) {
+        body.position.set(cx, -50, cz);
+        if (typeof body.updateBoundingRadius === 'function') {
+          body.updateBoundingRadius();
+        }
+        return;
+      }
+      mesh.position.set(cx, cy, cz);
+      mesh.scale.set(w, h, d);
+
+      if (Array.isArray(body.shapes)) body.shapes.length = 0;
+      if (Array.isArray(body.shapeOffsets)) body.shapeOffsets.length = 0;
+      if (Array.isArray(body.shapeOrientations)) body.shapeOrientations.length = 0;
+      body.addShape(new CANNON.Box(new CANNON.Vec3(w * 0.5, h * 0.5, d * 0.5)));
+      body.position.set(cx, cy, cz);
+      body.quaternion.set(0, 0, 0, 1);
+      if (typeof body.updateBoundingRadius === 'function') {
+        body.updateBoundingRadius();
+      }
+      if (typeof body.updateMassProperties === 'function') {
+        body.updateMassProperties();
+      }
+    };
+
+    const wallXAbs = FIELD.lowerWidth * 0.5 + 0.35;
+    applyBox(leftLowerWallMesh, leftLowerWallBody, -wallXAbs, upperWallCenterY, lowerWallCenterZ, wallW, upperWallH, lowerWallLen, true);
+    applyBox(rightLowerWallMesh, rightLowerWallBody, wallXAbs, upperWallCenterY, lowerWallCenterZ, wallW, upperWallH, lowerWallLen, true);
+
+    // 2. 横穴長さブロッカー（奥側から blockedLen 分だけ床 Y=0 〜 holeH を塞ぎ、手前側に openLen の横穴を残す）
+    const openLen = lowerWallLen * (holePct / 100);
+    const blockedLen = Math.max(0, lowerWallLen - openLen);
+    const blockerVisible = holeH > 0.005 && blockedLen > 0.02;
+    const blockerH = Math.max(0.05, holeH + 0.04);
+    const blockerCenterY = blockerH * 0.5 - 0.02;
+    const blockerCenterZ = FIELD.sideWallEndZ + blockedLen * 0.5;
+
+    applyBox(leftSideHoleBlockerMesh, leftSideHoleBlockerBody, -wallXAbs, blockerCenterY, blockerCenterZ, wallW, blockerH, blockedLen, blockerVisible);
+    applyBox(rightSideHoleBlockerMesh, rightSideHoleBlockerBody, wallXAbs, blockerCenterY, blockerCenterZ, wallW, blockerH, blockedLen, blockerVisible);
+
+    if (world && world.broadphase) {
+      world.broadphase.dirty = true;
+    }
   }
 
   /**
@@ -459,6 +543,80 @@
     world.addBody(rightSlopeBody);
 
     updateFrontSlopesAndChacker();
+    updateSideHoles();
+  }
+
+  /**
+   * sideHoleSizePercent (0〜100%) と sideHoleHeight (0〜1.0) に応じて左右の横穴スリットを即時更新する
+   */
+  function updateSideHoles() {
+    if (
+      !leftLowerWallMesh || !rightLowerWallMesh || !leftLowerWallBody || !rightLowerWallBody ||
+      !leftSideHoleBlockerMesh || !rightSideHoleBlockerMesh || !leftSideHoleBlockerBody || !rightSideHoleBlockerBody
+    ) {
+      return;
+    }
+    const CANNON = global.CANNON;
+    const pCfg = ConfigMod.CONFIG.physics;
+    const rawPct = Number(pCfg.sideHoleSizePercent);
+    const holePct = Number.isFinite(rawPct) ? Math.max(0, Math.min(100, rawPct)) : 100;
+    const rawH = Number(pCfg.sideHoleHeight);
+    const holeH = Number.isFinite(rawH) ? Math.max(0, Math.min(1.0, rawH)) : 0.34;
+
+    const lowerWallEndZ = FIELD.frontDropZ + 0.35;
+    const lowerWallLen = lowerWallEndZ - FIELD.sideWallEndZ;
+    const lowerWallCenterZ = (lowerWallEndZ + FIELD.sideWallEndZ) * 0.5;
+    const skirtTopY = 2.34;
+    const wallW = 0.7;
+
+    // 1. 下段サイドウォール上部（底面 Y = holeH、上面 Y = 2.34 固定でレール天面パネルと常に一致）
+    const upperWallH = Math.max(0.2, skirtTopY - holeH);
+    const upperWallCenterY = holeH + upperWallH * 0.5;
+
+    const applyBox = function applyWallBox(mesh, body, cx, cy, cz, w, h, d, visible) {
+      mesh.visible = visible;
+      if (!visible) {
+        body.position.set(cx, -50, cz);
+        if (typeof body.updateBoundingRadius === 'function') {
+          body.updateBoundingRadius();
+        }
+        return;
+      }
+      mesh.position.set(cx, cy, cz);
+      mesh.scale.set(w, h, d);
+
+      if (Array.isArray(body.shapes)) body.shapes.length = 0;
+      if (Array.isArray(body.shapeOffsets)) body.shapeOffsets.length = 0;
+      if (Array.isArray(body.shapeOrientations)) body.shapeOrientations.length = 0;
+      body.addShape(new CANNON.Box(new CANNON.Vec3(w * 0.5, h * 0.5, d * 0.5)));
+      body.position.set(cx, cy, cz);
+      body.quaternion.set(0, 0, 0, 1);
+      if (typeof body.updateBoundingRadius === 'function') {
+        body.updateBoundingRadius();
+      }
+      if (typeof body.updateMassProperties === 'function') {
+        body.updateMassProperties();
+      }
+    };
+
+    const wallXAbs = FIELD.lowerWidth * 0.5 + 0.35;
+    applyBox(leftLowerWallMesh, leftLowerWallBody, -wallXAbs, upperWallCenterY, lowerWallCenterZ, wallW, upperWallH, lowerWallLen, true);
+    applyBox(rightLowerWallMesh, rightLowerWallBody, wallXAbs, upperWallCenterY, lowerWallCenterZ, wallW, upperWallH, lowerWallLen, true);
+
+    // 2. 横穴長さブロッカー（奥側から blockedLen 分だけ床 Y=0 〜 holeH を塞ぎ、手前側に openLen の横穴を残す）
+    const openLen = lowerWallLen * (holePct / 100);
+    const blockedLen = Math.max(0, lowerWallLen - openLen);
+    const blockerVisible = holeH > 0.005 && blockedLen > 0.02;
+    const blockerH = Math.max(0.05, holeH + 0.04);
+    const blockerCenterY = blockerH * 0.5 - 0.02;
+    const blockerCenterZ = FIELD.sideWallEndZ + blockedLen * 0.5;
+
+    applyBox(leftSideHoleBlockerMesh, leftSideHoleBlockerBody, -wallXAbs, blockerCenterY, blockerCenterZ, wallW, blockerH, blockedLen, blockerVisible);
+    applyBox(rightSideHoleBlockerMesh, rightSideHoleBlockerBody, wallXAbs, blockerCenterY, blockerCenterZ, wallW, blockerH, blockedLen, blockerVisible);
+
+    if (world && world.broadphase) {
+      world.broadphase.dirty = true;
+    }
   }
 
   /**
@@ -668,13 +826,36 @@
     const lowerWallLen = lowerWallEndZ - FIELD.sideWallEndZ;
     const lowerWallCenterZ = (lowerWallEndZ + FIELD.sideWallEndZ) * 0.5;
     const lowerWallMat = new THREE.MeshStandardMaterial({ color: '#cddfff', roughness: 0.38, metalness: 0.06 });
+    const blockerMat = new THREE.MeshStandardMaterial({ color: '#b4cefa', roughness: 0.4, metalness: 0.08 });
     const outerCoverMat = new THREE.MeshStandardMaterial({ color: '#dce8ff', roughness: 0.48, metalness: 0.04 });
+    const unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
 
     [-1, 1].forEach(function buildLowerSideWall(dir) {
-      const skirtH = 2.0;
-      const skirtBottomY = 0.34;
-      const skirtX = dir * (FIELD.lowerWidth * 0.5 + 0.35);
-      addStaticBox(skirtX, skirtBottomY + skirtH * 0.5, lowerWallCenterZ, 0.7, skirtH, lowerWallLen, '#cddfff', stagePhysMat);
+      const wallMesh = new THREE.Mesh(unitBoxGeo, lowerWallMat);
+      wallMesh.castShadow = true;
+      wallMesh.receiveShadow = true;
+      scene.add(wallMesh);
+      const wallBody = new CANNON.Body({ mass: 0, material: stagePhysMat });
+      world.addBody(wallBody);
+
+      const blockerMesh = new THREE.Mesh(unitBoxGeo, blockerMat);
+      blockerMesh.castShadow = true;
+      blockerMesh.receiveShadow = true;
+      scene.add(blockerMesh);
+      const blockerBody = new CANNON.Body({ mass: 0, material: stagePhysMat });
+      world.addBody(blockerBody);
+
+      if (dir < 0) {
+        leftLowerWallMesh = wallMesh;
+        leftLowerWallBody = wallBody;
+        leftSideHoleBlockerMesh = blockerMesh;
+        leftSideHoleBlockerBody = blockerBody;
+      } else {
+        rightLowerWallMesh = wallMesh;
+        rightLowerWallBody = wallBody;
+        rightSideHoleBlockerMesh = blockerMesh;
+        rightSideHoleBlockerBody = blockerBody;
+      }
 
       const outerCover = new THREE.Mesh(
         new THREE.BoxGeometry(0.45, 3.8, lowerWallLen + 0.2),
@@ -688,9 +869,11 @@
         new THREE.BoxGeometry(1.15, 0.18, lowerWallLen),
         lowerWallMat
       );
-      topTrim.position.set(dir * (FIELD.lowerWidth * 0.5 + 0.58), skirtBottomY + skirtH + 0.05, lowerWallCenterZ);
+      topTrim.position.set(dir * (FIELD.lowerWidth * 0.5 + 0.58), 2.39, lowerWallCenterZ);
       scene.add(topTrim);
     });
+
+    updateSideHoles();
 
     buildSideHoleGutters();
     buildFrontSlopes();
@@ -2588,6 +2771,10 @@
         monitorCenterY: MONITOR.centerY,
         frontSlopeHeight: Number(pCfg.frontSlopeHeight) || 0,
         chackerSizePercent: Number(pCfg.chackerSizePercent) || 80,
+        sideHoleSizePercent: Number.isFinite(Number(pCfg.sideHoleSizePercent)) ? Number(pCfg.sideHoleSizePercent) : 100,
+        sideHoleHeight: Number.isFinite(Number(pCfg.sideHoleHeight)) ? Number(pCfg.sideHoleHeight) : 0.34,
+        sideHoleOpenLength: (FIELD.frontDropZ + 0.35 - FIELD.sideWallEndZ) * ((Number.isFinite(Number(pCfg.sideHoleSizePercent)) ? Number(pCfg.sideHoleSizePercent) : 100) / 100),
+        sideHoleBlockerVisible: Boolean(leftSideHoleBlockerMesh && leftSideHoleBlockerMesh.visible),
         chackerHalfOuter: pCfg.ballRadius * 1.1 * ((Number(pCfg.chackerSizePercent) || 80) / 80),
         frontSlopeAngleRad: Math.atan2(Math.max(0, Number(pCfg.frontSlopeHeight) || 0), Math.max(0.4, pCfg.medalRadius * 2)),
         hasFrontSlopes: Boolean(leftSlopeMesh && rightSlopeMesh && leftSlopeBody && rightSlopeBody),
@@ -2603,6 +2790,7 @@
       initPhysics: initPhysics,
       applyPhysicsParameters: applyPhysicsParameters,
       updateFrontSlopesAndChacker: updateFrontSlopesAndChacker,
+      updateSideHoles: updateSideHoles,
       update: update,
       applyCameraPreset: applyCameraPreset,
       insertPlayerMedalAtX: insertPlayerMedalAtX,

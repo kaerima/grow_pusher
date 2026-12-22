@@ -494,7 +494,9 @@
       { id: 'slider-dbg-stage-friction', key: 'stageFriction', min: 0, max: 0.2 },
       { id: 'slider-dbg-pusher-tilt', key: 'pusherTiltDegrees', min: 0, max: 6 },
       { id: 'slider-dbg-front-slope-height', key: 'frontSlopeHeight', min: 0, max: 0.5 },
-      { id: 'slider-dbg-chacker-size', key: 'chackerSizePercent', min: 40, max: 140 }
+      { id: 'slider-dbg-chacker-size', key: 'chackerSizePercent', min: 40, max: 140 },
+      { id: 'slider-dbg-side-hole-size', key: 'sideHoleSizePercent', min: 0, max: 100 },
+      { id: 'slider-dbg-side-hole-height', key: 'sideHoleHeight', min: 0, max: 1.0 }
     ];
     physicsSliders.forEach(function bindPhysSlider(spec) {
       const el = /** @type {HTMLInputElement | null} */ (document.getElementById(spec.id));
@@ -784,7 +786,9 @@
       { sliderId: 'slider-dbg-stage-friction', labelId: 'label-dbg-stage-friction', val: pCfg.stageFriction, text: pCfg.stageFriction.toFixed(4) },
       { sliderId: 'slider-dbg-pusher-tilt', labelId: 'label-dbg-pusher-tilt', val: pCfg.pusherTiltDegrees, text: pCfg.pusherTiltDegrees.toFixed(1) + '°' },
       { sliderId: 'slider-dbg-front-slope-height', labelId: 'label-dbg-front-slope-height', val: pCfg.frontSlopeHeight, text: Number(pCfg.frontSlopeHeight).toFixed(2) },
-      { sliderId: 'slider-dbg-chacker-size', labelId: 'label-dbg-chacker-size', val: pCfg.chackerSizePercent, text: Math.round(Number(pCfg.chackerSizePercent)) + '%' }
+      { sliderId: 'slider-dbg-chacker-size', labelId: 'label-dbg-chacker-size', val: pCfg.chackerSizePercent, text: Math.round(Number(pCfg.chackerSizePercent)) + '%' },
+      { sliderId: 'slider-dbg-side-hole-size', labelId: 'label-dbg-side-hole-size', val: pCfg.sideHoleSizePercent, text: Math.round(Number(pCfg.sideHoleSizePercent)) + '%' },
+      { sliderId: 'slider-dbg-side-hole-height', labelId: 'label-dbg-side-hole-height', val: pCfg.sideHoleHeight, text: Number(pCfg.sideHoleHeight).toFixed(2) }
     ];
     pairs.forEach(function syncPair(item) {
       const sEl = /** @type {HTMLInputElement | null} */ (document.getElementById(item.sliderId));
