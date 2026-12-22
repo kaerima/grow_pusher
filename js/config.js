@@ -381,7 +381,7 @@
     },
 
     physics: {
-      physicsPresetVersion: 11,
+      physicsPresetVersion: 12,
       fixedTimeStep: 1 / 60,
       maxSubSteps: 3,
       maxDeltaSec: 0.05,
@@ -392,7 +392,7 @@
       pusherBaseZ: -2.6,
       frontSlopeHeight: 0.1,
       chackerSizePercent: 80,
-      sideHoleSizePercent: 100,
+      sideHoleSizePercent: 60,
       sideHoleHeight: 0.34,
       stageFriction: 0.001,
       coinFriction: 0.00005,
