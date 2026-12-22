@@ -390,7 +390,7 @@
       pusherSpeed: 1.2,
       pusherAmplitude: 1.48,
       pusherBaseZ: -2.6,
-      frontSlopeHeight: 0.16,
+      frontSlopeHeight: 0.35,
       chackerSizePercent: 80,
       stageFriction: 0.001,
       coinFriction: 0.00005,
