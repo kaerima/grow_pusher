@@ -1569,7 +1569,7 @@
   }
 
   /**
-   * 金額に応じた額面（10000以上→50WIN、1000以上→5WIN、それ未満→1WIN）へ分解してキューに積む
+   * 金額に応じた額面（10000以上→50WIN、500以上→5WIN、それ未満→1WIN）へ分解してキューに積む
    * @param {number} amount
    * @param {boolean} capSmallShower
    */
@@ -1587,7 +1587,7 @@
       for (let i = 0; i < n5; i += 1) payoutMedalQueue.push(5);
       for (let i = 0; i < n1; i += 1) payoutMedalQueue.push(1);
       payoutDisplayCapped = false;
-    } else if (num >= 1000) {
+    } else if (num >= 500) {
       const n5 = Math.floor(num / 5);
       const n1 = num % 5;
       for (let i = 0; i < n5; i += 1) payoutMedalQueue.push(5);
@@ -1621,7 +1621,7 @@
       if (completed) {
         jpSubEl.textContent = '🎉 払い出し完了！合計 ' + jpPayoutTotalWin + ' WIN 🎉';
       } else {
-        const coinLabel = jpPayoutTotalWin >= 10000 ? '50WINメダル' : jpPayoutTotalWin >= 1000 ? '5WINメダル' : '1WINメダル';
+        const coinLabel = jpPayoutTotalWin >= 10000 ? '50WINメダル' : jpPayoutTotalWin >= 500 ? '5WINメダル' : '1WINメダル';
         jpSubEl.textContent = '払い出し中：残り ' + jpPayoutRemainingWin + ' / ' + jpPayoutTotalWin + ' WIN（' + coinLabel + '）';
       }
     }
@@ -2058,8 +2058,8 @@
     if (typeof StateMod.recordStatMax === 'function') {
       StateMod.recordStatMax('maxSingleWin', num);
     }
-    // 確変・ネオ確変の連続当選などで累計WINが1000以上（/10000以上）になった場合も5WIN（/50WIN）メダルへ切り替える
-    if (displayWinCount >= 1000) {
+    // 確変・ネオ確変の連続当選などで累計WINが500以上（/10000以上）になった場合も5WIN（/50WIN）メダルへ切り替える
+    if (displayWinCount >= 500) {
       payoutMedalQueue.length = 0;
       enqueueDenominationMedals(displayWinCount, false);
     } else {
@@ -2087,7 +2087,7 @@
     if (typeof StateMod.recordStatMax === 'function') {
       StateMod.recordStatMax('maxSingleWin', num);
     }
-    if (displayWinCount >= 1000) {
+    if (displayWinCount >= 500) {
       payoutMedalQueue.length = 0;
       enqueueDenominationMedals(displayWinCount, false);
     } else {

@@ -433,8 +433,8 @@
       neoKakuhenSpeedMult: 1.5,
       spinDurationSec: 1.35,
       initialOdds: 15,
-      kakuhenOdds: 30,
-      neoKakuhenOdds: 50,
+      kakuhenOdds: 20,
+      neoKakuhenOdds: 30,
       oddsStreakStep: 5,
       maxOdds: 100
     },

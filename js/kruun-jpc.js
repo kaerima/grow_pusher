@@ -975,21 +975,26 @@
    * @param {boolean} [withUpperOverride]
    * @param {number} [growthStepOverride]
    * @param {boolean} [withBigFirstStepOverride]
+   * @param {boolean} [withNeoKakuhenOverride]
    * @returns {string[]}
    */
-  function buildKruun16Pockets(rankId, withUpperOverride, growthStepOverride, withBigFirstStepOverride) {
+  function buildKruun16Pockets(rankId, withUpperOverride, growthStepOverride, withBigFirstStepOverride, withNeoKakuhenOverride) {
     const table16 = ConfigMod.KRUUN_16_TABLES && ConfigMod.KRUUN_16_TABLES[rankId]
       ? ConfigMod.KRUUN_16_TABLES[rankId]
       : (ConfigMod.KRUUN_BASE8_TABLES[rankId] || ConfigMod.KRUUN_BASE8_TABLES.white).concat(
           ConfigMod.KRUUN_BASE8_TABLES[rankId] || ConfigMod.KRUUN_BASE8_TABLES.white
         );
     const p16 = table16.slice();
-    const eff = StateMod.getData().itemEffects;
+    const data = StateMod.getData();
+    const eff = data.itemEffects;
     const useUpper = typeof withUpperOverride === 'boolean' ? withUpperOverride : Boolean(eff.activeUpper);
     const extraGrowth = typeof growthStepOverride === 'number' ? growthStepOverride : 0;
     const useBigFirstStep = typeof withBigFirstStepOverride === 'boolean'
       ? withBigFirstStepOverride
       : Boolean(eff.nextKruunBigFirstStep);
+    const useNeoKakuhen = typeof withNeoKakuhenOverride === 'boolean'
+      ? withNeoKakuhenOverride
+      : data.slotMode === 'neo_kakuhen';
 
     if (useUpper) {
       replaceSymmetricWinPair(p16, rankId === 'rainbow' ? 'GROW_JPC' : 'RANK_UP');
@@ -997,6 +1002,16 @@
 
     for (let g = 0; g < extraGrowth; g += 1) {
       replaceSymmetricWinPair(p16, 'RANK_UP');
+    }
+
+    // ネオ確変中はメダルWINマスをすべてランクUP（虹ランク時はグロウJPC）へ置換する
+    if (useNeoKakuhen) {
+      const neoReplacement = rankId === 'rainbow' ? 'GROW_JPC' : 'RANK_UP';
+      for (let i = 0; i < p16.length; i += 1) {
+        if (p16[i] && p16[i].indexOf('WIN_') === 0) {
+          p16[i] = neoReplacement;
+        }
+      }
     }
 
     // はじめのばかでか第一歩：白クルーンのみ全ランクUP枠を+1段階（RU→×2、×2→×3、×3→×4）
@@ -1261,8 +1276,10 @@
     }
     StateMod.saveToStorage();
 
-    const pockets = buildKruun16Pockets(data.ballRank, Boolean(data.itemEffects.activeUpper), growthBoost, useBigFirstStep);
-    const note = (data.itemEffects.activeUpper ? '【UPPER】' : '') +
+    const isNeoKakuhen = data.slotMode === 'neo_kakuhen';
+    const pockets = buildKruun16Pockets(data.ballRank, Boolean(data.itemEffects.activeUpper), growthBoost, useBigFirstStep, isNeoKakuhen);
+    const note = (isNeoKakuhen ? (data.ballRank === 'rainbow' ? '【NEO確変：WIN枠全グロウJPC化！】' : '【NEO確変：WIN枠全ランクUP化！】') : '') +
+      (data.itemEffects.activeUpper ? '【UPPER】' : '') +
       (growthBoost > 0 ? '【成長+' + growthBoost + '】' : '') +
       (useBigFirstStep ? '【ばかでか第一歩！】' : '');
     const openLine = typeof CommentaryMod.pickLine === 'function'
@@ -1280,7 +1297,7 @@
 
   function startTrialKruun(trialRank, onCompleteRespawn) {
     const label = ConfigMod.getRankDef(trialRank).label;
-    const pockets = buildKruun16Pockets(trialRank, false, 0, false);
+    const pockets = buildKruun16Pockets(trialRank, false, 0, false, false);
     launchKruunWheel(
       'trial',
       trialRank,
