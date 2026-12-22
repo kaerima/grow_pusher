@@ -104,13 +104,12 @@
    * オーバーレイボタン・下部操作バーのクリックイベントを登録する
    */
   function bindHudAndControlEvents() {
-    document.addEventListener(
-      'pointerdown',
-      function unlockAudioOnce() {
-        AudioMod.ensureStarted();
-      },
-      { passive: true }
-    );
+    const unlockAudioHandler = function unlockAudioOnGesture() {
+      AudioMod.ensureStarted();
+    };
+    document.addEventListener('pointerdown', unlockAudioHandler, { passive: true });
+    document.addEventListener('touchend', unlockAudioHandler, { passive: true });
+    document.addEventListener('click', unlockAudioHandler, { passive: true });
 
     const renameBtn = document.getElementById('btn-rename-ball');
     if (renameBtn) {

@@ -188,13 +188,17 @@
   let probed = false;
 
   let initialized = false;
+  let toneStartedOnce = false;
   let initializingPromise = /** @type {Promise<void> | null} */ (null);
   let webAudioCtx = /** @type {AudioContext | null} */ (null);
 
   let desiredSlotKey = /** @type {string | null} */ (null);
   let activeSlotKey = /** @type {string | null} */ (null);
+  let sharedBgmAudio = /** @type {HTMLAudioElement | null} */ (null);
   let activeBgmAudio = /** @type {HTMLAudioElement | null} */ (null);
   let currentBgmTrackUrl = '';
+  let bgmPlayBlocked = false;
+  let visibilityHooked = false;
   /** @type {'none'|'local'|'synth'} */
   let activeBgmMode = 'none';
   let synthBgmTimerId = /** @type {number | null} */ (null);
@@ -562,17 +566,135 @@
     return { totalFiles: totalFiles, loadedSlots: loadedSlots };
   }
 
+  /**
+   * スマホブラウザ（iOS Safari / Android Chrome）で自動再生制限を回避するため、
+   * BGM用の Audio 要素を1つ生成して曲切替時も使い回す
+   * @returns {HTMLAudioElement | null}
+   */
+  function ensureSharedBgmAudio() {
+    if (sharedBgmAudio || typeof global.Audio !== 'function') {
+      return sharedBgmAudio;
+    }
+    try {
+      const el = new global.Audio();
+      el.preload = 'auto';
+      try {
+        /** @type {any} */ (el).playsInline = true;
+      } catch (_e) {
+        // 無視
+      }
+      el.addEventListener('ended', function onSharedBgmEnded() {
+        if (activeBgmAudio === el && desiredSlotKey) {
+          const entry = assetStatusMap[desiredSlotKey];
+          if (entry && entry.files.length > 1) {
+            startBgmInternal(desiredSlotKey);
+          }
+        }
+      });
+      sharedBgmAudio = el;
+    } catch (_err) {
+      sharedBgmAudio = null;
+    }
+    return sharedBgmAudio;
+  }
+
+  function ensureVisibilityResumeHook() {
+    if (visibilityHooked || typeof document === 'undefined' || !document.addEventListener) {
+      return;
+    }
+    visibilityHooked = true;
+    document.addEventListener('visibilitychange', function onVisChange() {
+      if (document.visibilityState !== 'visible') {
+        return;
+      }
+      const settings = StateMod.getData().settings;
+      if (!initialized || settings.muted || settings.bgmVolume <= 0) {
+        return;
+      }
+      if (webAudioCtx && webAudioCtx.state === 'suspended') {
+        try {
+          webAudioCtx.resume();
+        } catch (_e) {
+          // 無視
+        }
+      }
+      if (desiredSlotKey && activeBgmAudio && activeBgmAudio.paused) {
+        try {
+          const p = activeBgmAudio.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(function onResumeFail() {
+              bgmPlayBlocked = true;
+            });
+          }
+        } catch (_e) {
+          bgmPlayBlocked = true;
+        }
+      }
+    });
+  }
+
   function init() {
     probeLocalAudioAssets();
+    ensureVisibilityResumeHook();
   }
 
   /**
-   * 初回ユーザー操作時に非同期で Tone.start() または AudioContext を安全に起動する
+   * ユーザー操作の同期コールスタック内でローカルBGM再生・AudioContext再開を即座に試みる
+   * （スマホブラウザでは await を跨ぐとユーザー操作ジェスチャが失効するため必須）
+   */
+  function unlockAndStartSyncInGesture() {
+    ensureVisibilityResumeHook();
+    const settings = StateMod.getData().settings;
+    if (!desiredSlotKey) {
+      const rank = StateMod.getData().ballRank || 'white';
+      desiredSlotKey = 'bgm_' + rank;
+    }
+
+    const AudioCtx = global.AudioContext || global.webkitAudioContext;
+    if (AudioCtx && !webAudioCtx) {
+      try {
+        webAudioCtx = new AudioCtx();
+      } catch (_e) {
+        // 無視
+      }
+    }
+    if (webAudioCtx && webAudioCtx.state === 'suspended') {
+      try {
+        webAudioCtx.resume();
+      } catch (_e) {
+        // 無視
+      }
+    }
+
+    if (settings.muted || settings.bgmVolume <= 0) {
+      return;
+    }
+
+    const entry = desiredSlotKey ? assetStatusMap[desiredSlotKey] : null;
+    const hasLocalTrack = Boolean(entry && entry.status === 'local' && entry.files.length > 0);
+    const needStartOrRetry =
+      !activeSlotKey ||
+      bgmPlayBlocked ||
+      (hasLocalTrack && activeBgmMode !== 'local') ||
+      (activeBgmAudio && activeBgmAudio.paused);
+
+    if (needStartOrRetry && desiredSlotKey && hasLocalTrack) {
+      initialized = true;
+      bgmPlayBlocked = false;
+      startBgmInternal(desiredSlotKey);
+    }
+  }
+
+  /**
+   * 初回ユーザー操作時に同期ジェスチャ内でBGMをロック解除しつつ、Tone.start() / AudioContext を起動する
    * @returns {Promise<void>}
    */
   async function ensureStarted() {
     probeLocalAudioAssets();
-    if (initialized) {
+    // 1. await の前に同期で BGM Audio.play() と AudioContext.resume() を実行（スマホ対策）
+    unlockAndStartSyncInGesture();
+
+    if (initialized && !initializingPromise) {
       if (webAudioCtx && webAudioCtx.state === 'suspended') {
         try {
           await webAudioCtx.resume();
@@ -583,6 +705,14 @@
       if (desiredSlotKey && !activeSlotKey) {
         startBgmInternal(desiredSlotKey);
       }
+      if (global.Tone && typeof global.Tone.start === 'function' && !toneStartedOnce) {
+        toneStartedOnce = true;
+        try {
+          await global.Tone.start();
+        } catch (_e) {
+          // 無視
+        }
+      }
       return;
     }
     if (initializingPromise) {
@@ -592,6 +722,7 @@
     initializingPromise = (async function startAudio() {
       try {
         if (global.Tone && typeof global.Tone.start === 'function') {
+          toneStartedOnce = true;
           await global.Tone.start();
         }
         const AudioCtx = global.AudioContext || global.webkitAudioContext;
@@ -602,7 +733,7 @@
           await webAudioCtx.resume();
         }
         initialized = true;
-        if (desiredSlotKey) {
+        if (desiredSlotKey && (!activeSlotKey || (activeBgmMode === 'none'))) {
           startBgmInternal(desiredSlotKey);
         }
       } catch (err) {
@@ -651,44 +782,38 @@
     }
 
     const entry = assetStatusMap[slotKey];
-    if (entry && entry.status === 'local' && entry.files.length > 0 && typeof global.Audio === 'function') {
-      const pickedUrl = pickRandomTrack(entry.files, entry.lastPickedUrl);
-      entry.lastPickedUrl = pickedUrl;
-      try {
-        const el = new global.Audio();
-        el.src = pickedUrl;
-        el.volume = Math.max(0, Math.min(1, settings.bgmVolume));
-        el.loop = entry.files.length === 1;
-        if (entry.files.length > 1) {
-          el.addEventListener(
-            'ended',
-            function onBgmEnded() {
-              if (activeBgmAudio === el && desiredSlotKey === slotKey) {
-                startBgmInternal(slotKey);
-              }
-            },
-            { once: true }
-          );
-        }
-        activeBgmAudio = el;
-        activeSlotKey = slotKey;
-        currentBgmTrackUrl = pickedUrl;
-        activeBgmMode = 'local';
+    if (entry && entry.status === 'local' && entry.files.length > 0) {
+      const el = ensureSharedBgmAudio();
+      if (el) {
+        const pickedUrl = pickRandomTrack(entry.files, entry.lastPickedUrl);
+        entry.lastPickedUrl = pickedUrl;
+        try {
+          el.src = pickedUrl;
+          el.volume = Math.max(0, Math.min(1, settings.bgmVolume));
+          el.loop = entry.files.length === 1;
+          activeBgmAudio = el;
+          activeSlotKey = slotKey;
+          currentBgmTrackUrl = pickedUrl;
+          activeBgmMode = 'local';
+          bgmPlayBlocked = false;
 
-        const playPromise = el.play();
-        if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch(function onPlayFail() {
-            if (activeBgmAudio === el) {
-              activeBgmAudio = null;
-              currentBgmTrackUrl = '';
-              startSynthBgmLoop(slotKey);
-            }
-          });
+          const playPromise = el.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(function onPlayFail() {
+              if (activeBgmAudio === el && currentBgmTrackUrl === pickedUrl) {
+                bgmPlayBlocked = true;
+                activeBgmAudio = null;
+                currentBgmTrackUrl = '';
+                startSynthBgmLoop(slotKey);
+              }
+            });
+          }
+          return;
+        } catch (_err) {
+          bgmPlayBlocked = true;
+          activeBgmAudio = null;
+          currentBgmTrackUrl = '';
         }
-        return;
-      } catch (_err) {
-        activeBgmAudio = null;
-        currentBgmTrackUrl = '';
       }
     }
 
