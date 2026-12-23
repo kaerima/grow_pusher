@@ -768,6 +768,14 @@
       ) {
         return;
       }
+      // JP払い出し中はスロットを回さず保留を維持し、払い出し完了後に通常通り再開する
+      if (
+        GrowPusher.PhysicsPusher &&
+        typeof GrowPusher.PhysicsPusher.getActiveJpPayoutKind === 'function' &&
+        GrowPusher.PhysicsPusher.getActiveJpPayoutKind()
+      ) {
+        return;
+      }
       if (spinCooldownSec > 0) {
         spinCooldownSec = Math.max(0, spinCooldownSec - dt);
         return;

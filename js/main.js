@@ -323,9 +323,11 @@
         onOfferGrowDoubleUp: function handleOfferDoubleUp(amount) {
           UiMod.openDoubleUpModal(amount);
         },
-        onStartJpPayout: function handleStartJpPayout(kind, amount) {
+        onStartJpPayout: function handleStartJpPayout(kind, amount, onCompleteCb) {
           if (threeReady) {
-            PhysicsMod.startJpPayout(kind, amount);
+            PhysicsMod.startJpPayout(kind, amount, onCompleteCb);
+          } else if (typeof onCompleteCb === 'function') {
+            onCompleteCb();
           }
           UiMod.showWinToast(
             kind === 'rainbow'

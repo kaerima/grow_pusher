@@ -271,7 +271,7 @@
    *   onWinMedals?: (amount: number, label: string) => void,
    *   onItemsGranted?: (items: any[]) => void,
    *   onOfferGrowDoubleUp?: (amount: number) => void,
-   *   onStartJpPayout?: (kind: 'grow' | 'rainbow', amount: number) => void,
+   *   onStartJpPayout?: (kind: 'grow' | 'rainbow', amount: number, onCompleteCb?: (() => void) | null) => void,
    *   onKruunStocked?: (queueCount: number) => void,
    *   onHudDirty?: () => void
    * }} */
@@ -1863,15 +1863,17 @@
 
     const cb = pendingRespawnCb;
     pendingRespawnCb = null;
-    if (cb) {
-      cb();
-    }
     if (pendingJpPayout) {
       const jpTask = pendingJpPayout;
       pendingJpPayout = null;
       if (callbacks.onStartJpPayout) {
-        callbacks.onStartJpPayout(jpTask.kind, jpTask.amount);
+        // JP獲得時は払い出し完了後にボールを排出するため、コールバックを引き渡す
+        callbacks.onStartJpPayout(jpTask.kind, jpTask.amount, cb);
+      } else if (cb) {
+        cb();
       }
+    } else if (cb) {
+      cb();
     }
     if (callbacks.onHudDirty) {
       callbacks.onHudDirty();

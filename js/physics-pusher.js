@@ -131,6 +131,8 @@
   let jpPayoutRemainingWin = 0;
   let jpPayoutCompleteHoldSec = 0;
   let jpPayoutAnimSec = 0;
+  /** @type {(() => void) | null} */
+  let pendingJpCompleteCb = null;
   let jpOverlayEl = /** @type {HTMLElement | null} */ (null);
   let jpTitleEl = /** @type {HTMLElement | null} */ (null);
   let jpSubEl = /** @type {HTMLElement | null} */ (null);
@@ -1748,6 +1750,7 @@
     jpPayoutRemainingWin = 0;
     jpPayoutCompleteHoldSec = 0;
     jpPayoutAnimSec = 0;
+    pendingJpCompleteCb = null;
     if (jpPartyLight) {
       jpPartyLight.intensity = 0;
     }
@@ -2179,19 +2182,35 @@
 
   /**
    * JP獲得時の盤上全額払い出し＆専用祝福演出を開始する（ダイレクト加算は一切しない）
+   * 払い出し完了までボールは盤面に出さず、完了後に通常BGMへ戻してボールを排出する
    * @param {'grow' | 'rainbow'} kind
    * @param {number} amount
+   * @param {(() => void) | null} [onCompleteCb]
    */
-  function startJpPayout(kind, amount) {
+  function startJpPayout(kind, amount, onCompleteCb) {
     const num = Math.max(0, Math.floor(Number(amount) || 0));
     if (num <= 0) {
+      if (typeof onCompleteCb === 'function') {
+        onCompleteCb();
+      }
       return;
     }
+    // 払い出し中は盤面のボールを退避・非表示にしておく
+    ballActiveOnField = false;
+    if (ballRig && ballRig.group) {
+      ballRig.group.visible = false;
+    }
+    if (ballBody) {
+      ballBody.velocity.set(0, 0, 0);
+      ballBody.position.set(0, 10, -10);
+    }
+
     activeJpPayoutKind = kind === 'rainbow' ? 'rainbow' : 'grow';
     jpPayoutTotalWin = num;
     jpPayoutRemainingWin = num;
     jpPayoutCompleteHoldSec = 0;
     jpPayoutAnimSec = 0;
+    pendingJpCompleteCb = typeof onCompleteCb === 'function' ? onCompleteCb : null;
     displayWinCount += num;
     if (typeof StateMod.recordStatMax === 'function') {
       StateMod.recordStatMax('maxSingleWin', num);
@@ -2410,6 +2429,17 @@
             jpPartyLight.intensity = 0;
           }
           updateJpPayoutOverlayUi(false);
+          const audioMod = GrowPusher.Audio;
+          if (audioMod && typeof audioMod.syncBgmWithPhase === 'function') {
+            audioMod.syncBgmWithPhase(StateMod.runtime.phase, StateMod.getData().ballRank, null);
+          }
+          const doneCb = pendingJpCompleteCb;
+          pendingJpCompleteCb = null;
+          if (doneCb) {
+            doneCb();
+          } else if (!ballActiveOnField) {
+            spawnOrResetFieldBall(true);
+          }
           markBackMonitorDirty();
         }
       }
@@ -2705,6 +2735,7 @@
         frontSlopeAngleRad: Math.atan2(Math.max(0, Number(pCfg.frontSlopeHeight) || 0), Math.max(0.4, pCfg.medalRadius * 2)),
         hasFrontSlopes: Boolean(leftSlopeMesh && rightSlopeMesh && leftSlopeBody && rightSlopeBody),
         ballMass: ballBody ? ballBody.mass : pCfg.ballMass,
+        ballActiveOnField: ballActiveOnField,
         frontDropZ: FIELD.frontDropZ,
         lowerDepth: FIELD.lowerDepth,
         lastBallSpawnY: 1.32
