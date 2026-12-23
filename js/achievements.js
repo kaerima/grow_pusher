@@ -47,7 +47,7 @@
     { id: 'n_ball_birth', category: 'normal', title: 'たまお／たまこ誕生', desc: '白玉を排出する（命名・ランダム含む）', check: (s) => (s.whiteBallsSpawned || 0) >= 1 },
     { id: 'n_commentary_50', category: 'normal', title: '実況デビュー', desc: '実況テロップが累計50回表示される', check: (s) => (s.commentaryCount || 0) >= 50 },
     { id: 'n_single_win_500', category: 'normal', title: '金持ちの余裕', desc: '1度の払い出しで500WIN以上を獲得する', check: (s) => (s.maxSingleWin || 0) >= 500 },
-    { id: 'n_failsafe', category: 'normal', title: 'フェールセーフ救済', desc: '1分フェールセーフの発動を経験する', check: (s) => (s.failsafeTriggered || 0) >= 1 },
+    { id: 'n_kruun_tilt_first', category: 'normal', title: '気づいてしまったのね...', desc: 'クルーンチャンスで初めて台を動かす', check: (s) => (s.kruunTiltActions || 0) >= 1 },
     { id: 'n_item_use_1', category: 'normal', title: 'はじめてのアイテム', desc: 'いずれかのアイテムを1回使用する', check: (s) => (s.totalItemsUsed || 0) >= 1 },
     { id: 'n_item_use_30', category: 'normal', title: 'アイテムコレクター', desc: 'アイテムを累計30回使用する', check: (s) => (s.totalItemsUsed || 0) >= 30 },
     { id: 'n_slot_expand_10', category: 'normal', title: '枠拡張マスター', desc: 'インベントリ枠を10枠以上まで拡張する', check: (s) => (s.inventoryMaxSlots || 0) >= 10 },

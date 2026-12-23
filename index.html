@@ -89,6 +89,10 @@
     <div class="modal-card">
       <h2 class="modal-title">⚙️ 設定・アセット確認</h2>
 
+      <div class="modal-actions">
+        <button id="btn-open-rules" type="button" class="primary-pastel-btn">📖 ルール説明を見る</button>
+      </div>
+
       <div class="slider-setting-box">
         <div class="slider-label-row">
           <span class="section-subhead">AUTO一括投入枚数（プッシャー最前進時）</span>
@@ -141,17 +145,110 @@
         <button id="btn-settings-reset-all" type="button" class="danger-pastel-btn">🗑️ セーブデータを完全初期化</button>
       </div>
 
-      <p class="section-subhead">image/ 配下 全11アセット読込ステータス</p>
-      <ul id="asset-status-list" class="asset-status-list"></ul>
       <p class="section-subhead">audio/ 色別BGM・音源ステータス（任意ファイル名OK・複数曲はランダム再生）</p>
       <div class="modal-actions">
         <button id="btn-load-audio-folder" type="button" class="secondary-pastel-btn">📁 audioフォルダ読込（リネーム不要）</button>
         <input id="input-audio-folder" type="file" webkitdirectory multiple class="is-hidden" />
       </div>
-      <p id="audio-folder-status" class="modal-note">audio/bgm/色名/ にファイルを入れるだけで変更可（file:// 直開き時は update_audio_list.bat または上のボタンで反映）</p>
       <ul id="audio-status-list" class="asset-status-list"></ul>
       <div class="modal-actions">
         <button type="button" class="primary-pastel-btn" data-close-modal>閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ルール説明モーダル（全4ページ・読了でアイテム「成長」プレゼント） -->
+  <div id="rules-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="rules-modal-heading">
+    <div class="modal-card rules-modal-card">
+      <div class="rules-modal-header">
+        <div class="rules-header-meta">
+          <span class="rules-badge">📖 ルール説明</span>
+          <span id="rules-page-indicator" class="rules-page-pill">1 / 4</span>
+        </div>
+        <button id="btn-rules-close" type="button" class="rules-close-btn" data-close-modal>閉じる</button>
+      </div>
+
+      <div class="rules-body">
+        <!-- p1 -->
+        <section class="rules-page" data-rules-page="0">
+          <h3 id="rules-modal-heading" class="rules-page-title">〇ボールを落とそう！</h3>
+          <p class="rules-page-text">メダルをたくさん投入して、ボールを手前に落とそう！</p>
+          <div class="rules-image-frame">
+            <img src="./image/pusherimage.png" alt="プッシャー画面のスクリーンショット" class="rules-screenshot" />
+          </div>
+        </section>
+
+        <!-- p2 -->
+        <section class="rules-page is-hidden" data-rules-page="1">
+          <h3 class="rules-page-title">〇クルーンチャレンジに挑戦しよう！</h3>
+          <p class="rules-page-text">ボールはクルーンチャレンジでランクが上がるよ！</p>
+          <div class="rules-image-frame">
+            <img src="./image/croon_image.png" alt="クルーンチャレンジのスクリーンショット" class="rules-screenshot" />
+          </div>
+        </section>
+
+        <!-- p3 -->
+        <section class="rules-page is-hidden" data-rules-page="2">
+          <h3 class="rules-page-title">〇君のボールを成長させよう！</h3>
+          <p class="rules-page-text">ボールは8段階のランクで進化！めざせ最高ランク！</p>
+          <div class="rules-ball-grid" aria-label="ボールのランク一覧">
+            <div class="rules-ball-item">
+              <span class="rules-rank-step">1</span>
+              <img src="./image/white_image.png" alt="白ボール" class="rules-ball-img" />
+              <span class="rules-ball-label">白</span>
+            </div>
+            <div class="rules-ball-item">
+              <span class="rules-rank-step">2</span>
+              <img src="./image/blue_image.png" alt="青ボール" class="rules-ball-img" />
+              <span class="rules-ball-label">青</span>
+            </div>
+            <div class="rules-ball-item">
+              <span class="rules-rank-step">3</span>
+              <img src="./image/orange_image.png" alt="黄ボール" class="rules-ball-img" />
+              <span class="rules-ball-label">黄</span>
+            </div>
+            <div class="rules-ball-item">
+              <span class="rules-rank-step">4</span>
+              <img src="./image/purple_image.png" alt="紫ボール" class="rules-ball-img" />
+              <span class="rules-ball-label">紫</span>
+            </div>
+            <div class="rules-ball-item">
+              <span class="rules-rank-step">5</span>
+              <img src="./image/green_image.png" alt="緑ボール" class="rules-ball-img" />
+              <span class="rules-ball-label">緑</span>
+            </div>
+            <div class="rules-ball-item">
+              <span class="rules-rank-step">6</span>
+              <img src="./image/red_image.png" alt="赤ボール" class="rules-ball-img" />
+              <span class="rules-ball-label">赤</span>
+            </div>
+            <div class="rules-ball-item">
+              <span class="rules-rank-step">7</span>
+              <img src="./image/gold_image.png" alt="金ボール" class="rules-ball-img" />
+              <span class="rules-ball-label">金</span>
+            </div>
+            <div class="rules-ball-item is-secret">
+              <span class="rules-rank-step">8</span>
+              <div class="rules-secret-ball" aria-label="シークレットボール">?</div>
+              <span class="rules-ball-label">シークレット</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- p4 -->
+        <section class="rules-page is-hidden" data-rules-page="3">
+          <h3 class="rules-page-title">〇JPCに挑戦しよう！</h3>
+          <p class="rules-page-text">ボールを育てるとクルーンからJPCに突入！<br />JP獲得で一攫千金をつかめ！！</p>
+          <div class="rules-image-frame">
+            <img src="./image/JPC_image.png" alt="JPCのスクリーンショット" class="rules-screenshot" />
+          </div>
+          <div id="rules-reward-banner" class="rules-reward-banner is-hidden"></div>
+        </section>
+      </div>
+
+      <div class="rules-nav-actions">
+        <button id="btn-rules-prev" type="button" class="secondary-pastel-btn">もどる</button>
+        <button id="btn-rules-next" type="button" class="primary-pastel-btn">すすむ</button>
       </div>
     </div>
   </div>

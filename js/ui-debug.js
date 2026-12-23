@@ -18,6 +18,9 @@
   let namingAutoTimerId = /** @type {number | null} */ (null);
   let namingCountdownIntervalId = /** @type {number | null} */ (null);
 
+  const RULES_TOTAL_PAGES = 4;
+  let currentRulesPageIndex = 0;
+
   /** @type {string[]} */
   let debugClickHistory = [];
   let lastDebugClickAtMs = 0;
@@ -423,6 +426,34 @@
         }
         populateAudioCheckList();
         showWinToast(res.totalFiles > 0 ? '音源 ' + res.totalFiles + '曲を読込完了！' : '該当音源が見つかりません');
+      });
+    }
+
+    const openRulesBtn = document.getElementById('btn-open-rules');
+    if (openRulesBtn) {
+      openRulesBtn.addEventListener('click', function onOpenRules() {
+        currentRulesPageIndex = 0;
+        openModal('rules-modal');
+      });
+    }
+
+    const rulesPrevBtn = document.getElementById('btn-rules-prev');
+    if (rulesPrevBtn) {
+      rulesPrevBtn.addEventListener('click', function onRulesPrev() {
+        if (currentRulesPageIndex > 0) {
+          currentRulesPageIndex -= 1;
+          renderRulesModalPage();
+        }
+      });
+    }
+
+    const rulesNextBtn = document.getElementById('btn-rules-next');
+    if (rulesNextBtn) {
+      rulesNextBtn.addEventListener('click', function onRulesNext() {
+        if (currentRulesPageIndex < RULES_TOTAL_PAGES - 1) {
+          currentRulesPageIndex += 1;
+          renderRulesModalPage();
+        }
       });
     }
 
@@ -840,7 +871,12 @@
     }
     el.classList.remove('is-hidden');
     StateMod.runtime.activeModalId = modalId;
-    if (modalId === 'debug-modal') {
+    if (modalId === 'settings-modal') {
+      const card = el.querySelector('.modal-card');
+      if (card) {
+        card.scrollTop = 0;
+      }
+    } else if (modalId === 'debug-modal') {
       refreshDebugPhysicsControls();
       refreshDebugSlotControls();
       refreshDebugKruunControls();
@@ -848,6 +884,59 @@
       refreshInventoryModalPreview();
     } else if (modalId === 'achievements-modal') {
       refreshAchievementsModal();
+    } else if (modalId === 'rules-modal') {
+      renderRulesModalPage();
+    }
+  }
+
+  /**
+   * ルール説明モーダルのページ表示・ボタン状態・読了プレゼントを更新する
+   */
+  function renderRulesModalPage() {
+    const pages = document.querySelectorAll('#rules-modal .rules-page');
+    pages.forEach(function togglePage(section) {
+      const idx = Number(section.getAttribute('data-rules-page'));
+      section.classList.toggle('is-hidden', idx !== currentRulesPageIndex);
+    });
+
+    const indicator = document.getElementById('rules-page-indicator');
+    if (indicator) {
+      indicator.textContent = (currentRulesPageIndex + 1) + ' / ' + RULES_TOTAL_PAGES;
+    }
+
+    const prevBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('btn-rules-prev'));
+    const nextBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('btn-rules-next'));
+    if (prevBtn) {
+      prevBtn.disabled = currentRulesPageIndex <= 0;
+    }
+    if (nextBtn) {
+      nextBtn.disabled = currentRulesPageIndex >= RULES_TOTAL_PAGES - 1;
+    }
+
+    const rewardBanner = document.getElementById('rules-reward-banner');
+    if (currentRulesPageIndex === RULES_TOTAL_PAGES - 1) {
+      const data = StateMod.getData();
+      if (!data.rulesRewardClaimed) {
+        data.rulesRewardClaimed = true;
+        StateMod.saveToStorage();
+        if (GrowPusher.Items && typeof GrowPusher.Items.grantSpecificItem === 'function') {
+          GrowPusher.Items.grantSpecificItem('GROW_1');
+        }
+        if (AudioMod && typeof AudioMod.playSe === 'function') {
+          AudioMod.playSe('item');
+        }
+        showWinToast('🎁 最後まで読んだプレゼント：アイテム「成長」を獲得！');
+        refreshHud();
+        if (rewardBanner) {
+          rewardBanner.textContent = '🎁 最後まで読んでくれてありがとう！アイテム「成長」をプレゼントしました！';
+          rewardBanner.classList.remove('is-hidden');
+        }
+      } else if (rewardBanner) {
+        rewardBanner.textContent = '🎁 初回読了プレゼントのアイテム「成長」は受取済みです！';
+        rewardBanner.classList.remove('is-hidden');
+      }
+    } else if (rewardBanner) {
+      rewardBanner.classList.add('is-hidden');
     }
   }
 
@@ -1340,7 +1429,7 @@
       if (badge.parentNode) {
         badge.parentNode.removeChild(badge);
       }
-    }, 950);
+    }, 3000);
   }
 
   /**

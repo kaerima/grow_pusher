@@ -23,6 +23,7 @@
    * @property {import('./config.js').RankId} ballRank 現在ボールランク
    * @property {string} ballName 現在ボールの名前
    * @property {boolean} needsInitialNaming 初回白玉の命名待ちフラグ
+   * @property {boolean} rulesRewardClaimed ルール説明読了プレゼント受取済みフラグ
    * @property {number} greenInsertCounter 緑パッシブ用の投入枚数端数カウンタ(0〜3)
    * @property {number} slotStock スロット保留数
    * @property {number} slotOdds 現在スロット基本ODDS
@@ -90,6 +91,7 @@
       ballRank: 'white',
       ballName: pickRandomDefaultName(),
       needsInitialNaming: true,
+      rulesRewardClaimed: false,
       greenInsertCounter: 0,
       slotStock: 0,
       slotOdds: cfg.slot.initialOdds,
@@ -242,6 +244,9 @@
     }
     if (typeof raw.needsInitialNaming === 'boolean') {
       base.needsInitialNaming = raw.needsInitialNaming;
+    }
+    if (typeof raw.rulesRewardClaimed === 'boolean') {
+      base.rulesRewardClaimed = raw.rulesRewardClaimed;
     }
     if (typeof raw.greenInsertCounter === 'number' && Number.isFinite(raw.greenInsertCounter)) {
       base.greenInsertCounter = Math.max(0, Math.floor(raw.greenInsertCounter) % 4);

@@ -284,11 +284,11 @@
       : 1.0;
 
     if (currentCameraPreset === 'overhead') {
-      camera.position.set(0, 23.2 * narrowScale, 19.2 * narrowScale);
-      camera.lookAt(0, 1.15, 2.45);
+      camera.position.set(0, 19.8 * narrowScale, 17.6 * narrowScale);
+      camera.lookAt(0, 0.9, 2.7);
     } else {
-      camera.position.set(0, 16.0 * narrowScale, 25.0 * narrowScale);
-      camera.lookAt(0, 1.95, 2.35);
+      camera.position.set(0, 13.2 * narrowScale, 21.6 * narrowScale);
+      camera.lookAt(0, 1.5, 2.7);
     }
   }
 

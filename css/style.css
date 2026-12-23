@@ -196,12 +196,17 @@ body {
 
   0% {
     opacity: 0;
-    transform: translateY(10px) scale(0.9);
+    transform: translateY(10px) scale(0.92);
   }
 
-  20% {
+  8% {
     opacity: 1;
-    transform: translateY(0) scale(1.04);
+    transform: translateY(0) scale(1.03);
+  }
+
+  78% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1);
   }
 
   100% {
@@ -219,7 +224,7 @@ body {
   font-size: 0.85rem;
   font-weight: 900;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
-  animation: floatWinUp 0.92s ease-out forwards;
+  animation: floatWinUp 3.0s ease-out forwards;
 }
 
 /* ---------- 3. 下部操作バー (歯車 / AUTO / ITEM / 実績) ---------- */
@@ -1032,4 +1037,211 @@ body {
     font-weight: 700;
     color: var(--text-sub);
     line-height: 1.3;
+  }
+
+  /* ---------- ルール説明モーダル ---------- */
+  .rules-modal-card {
+    width: min(94vw, 960px);
+    max-width: none;
+    min-height: min(84dvh, 720px);
+    max-height: 92dvh;
+    padding: 22px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .rules-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .rules-header-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .rules-badge {
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: var(--text-main);
+  }
+
+  .rules-page-pill {
+    padding: 3px 12px;
+    border-radius: var(--radius-pill);
+    background: #f2e8ff;
+    border: 1.5px solid #d5c4e8;
+    font-size: 0.88rem;
+    font-weight: 900;
+    color: #5a4870;
+  }
+
+  .rules-close-btn {
+    padding: 8px 18px;
+    border-radius: var(--radius-pill);
+    border: 2px solid #d5c4e8;
+    background: #f6f0fc;
+    color: #5a4870;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 900;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .rules-close-btn:hover {
+    background: #ebe0f7;
+  }
+
+  .rules-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .rules-page {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+  }
+
+  .rules-page.is-hidden {
+    display: none;
+  }
+
+  .rules-page-title {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 900;
+    color: #4c2f6b;
+  }
+
+  .rules-page-text {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.6;
+    color: var(--text-main);
+  }
+
+  .rules-image-frame {
+    flex: 1;
+    width: 100%;
+    min-height: 260px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 2.5px solid #e6d8f2;
+    background: #1b1429;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .rules-screenshot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-height: 54dvh;
+    object-fit: contain;
+    background: #1b1429;
+  }
+
+  .rules-ball-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    align-content: center;
+  }
+
+  .rules-ball-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px 10px;
+    border-radius: 16px;
+    border: 2px solid #e6d8f2;
+    background: #fcf9ff;
+  }
+
+  .rules-ball-item.is-secret {
+    border-color: #3c3648;
+    background: #f3eff8;
+  }
+
+  .rules-rank-step {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    font-size: 0.8rem;
+    font-weight: 900;
+    color: #7c6994;
+  }
+
+  .rules-ball-img {
+    width: clamp(72px, 11vw, 112px);
+    height: clamp(72px, 11vw, 112px);
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #ffffff;
+    box-shadow: 0 4px 12px rgba(45, 25, 70, 0.2);
+  }
+
+  .rules-secret-ball {
+    width: clamp(72px, 11vw, 112px);
+    height: clamp(72px, 11vw, 112px);
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #47474f 0%, #17171c 58%, #070709 100%);
+    color: #ffffff;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid #ffffff;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    user-select: none;
+  }
+
+  .rules-ball-label {
+    font-size: 0.92rem;
+    font-weight: 900;
+    color: var(--text-main);
+  }
+
+  .rules-reward-banner {
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 2px solid #ffd166;
+    background: linear-gradient(90deg, #fffbe6 0%, #fff1f7 100%);
+    color: #6b3b1f;
+    font-size: 0.94rem;
+    font-weight: 900;
+    text-align: center;
+    line-height: 1.45;
+  }
+
+  .rules-reward-banner.is-hidden {
+    display: none;
+  }
+
+  .rules-nav-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 2px;
+  }
+
+  .rules-nav-actions button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }

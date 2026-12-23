@@ -449,9 +449,9 @@
       growPoleJitterRad: 0.42,
       growPoleCounterSpinBiasRad: -0.22,
       growStages: [
-        ['WIN_100', 'WIN_100', 'UP'],
-        ['WIN_200', 'UP'],
-        ['ITEM_CHANCE', 'GROW_JP']
+        ['WIN_100', 'UP', 'WIN_100', 'UP'],
+        ['WIN_200', 'UP', 'WIN_200', 'UP'],
+        ['ITEM_CHANCE', 'GROW_JP', 'ITEM_CHANCE', 'GROW_JP']
       ],
       growDoubleUp: {
         enabled: true,
