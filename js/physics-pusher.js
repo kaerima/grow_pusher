@@ -1680,7 +1680,8 @@
   }
 
   /**
-   * 金額に応じた額面（10000以上→50WIN、500以上→5WIN、それ未満→1WIN）へ分解してキューに積む
+   * 金額に応じた額面（10000以上→50WIN、500以上→5WIN、500未満→1WIN）へ分解してキューに積む
+   * 500以上の場合は残り500未満になるまで5WINメダルで払い出し、その後は1WIN（通常）メダルに切り替える
    * @param {number} amount
    * @param {boolean} capSmallShower
    */
@@ -1699,10 +1700,10 @@
       for (let i = 0; i < n1; i += 1) payoutMedalQueue.push(1);
       payoutDisplayCapped = false;
     } else if (num >= 500) {
-      const n5 = Math.floor(num / 5);
-      const n1 = num % 5;
+      const n5 = Math.ceil((num - 499) / 5);
+      const rem1 = num - n5 * 5;
       for (let i = 0; i < n5; i += 1) payoutMedalQueue.push(5);
-      for (let i = 0; i < n1; i += 1) payoutMedalQueue.push(1);
+      for (let i = 0; i < rem1; i += 1) payoutMedalQueue.push(1);
       payoutDisplayCapped = false;
     } else {
       const cnt = capSmallShower ? Math.min(40, num) : num;
@@ -1732,7 +1733,7 @@
       if (completed) {
         jpSubEl.textContent = '🎉 払い出し完了！合計 ' + jpPayoutTotalWin + ' WIN 🎉';
       } else {
-        const coinLabel = jpPayoutTotalWin >= 10000 ? '50WINメダル' : jpPayoutTotalWin >= 500 ? '5WINメダル' : '1WINメダル';
+        const coinLabel = jpPayoutTotalWin >= 10000 ? '50WINメダル' : jpPayoutRemainingWin >= 500 ? '5WINメダル' : '1WINメダル';
         jpSubEl.textContent = '払い出し中：残り ' + jpPayoutRemainingWin + ' / ' + jpPayoutTotalWin + ' WIN（' + coinLabel + '）';
       }
     }
@@ -2450,7 +2451,7 @@
     if (payoutSpawnCooldownSec > 0) {
       return;
     }
-    payoutSpawnCooldownSec = activeJpPayoutKind ? 0.06 : 0.075;
+    payoutSpawnCooldownSec = activeJpPayoutKind ? 0.12 : 0.1;
 
     const burstCount = activeJpPayoutKind && payoutMedalQueue.length >= 160 ? 2 : 1;
     const audioMod = GrowPusher.Audio;
@@ -2636,136 +2637,136 @@
       return;
     }
 
-      if (pos.y < -3.0 || Math.abs(pos.z) > FIELD.frontDropZ + 4.5) {
-        spawnOrResetFieldBall(false);
-        return;
-      }
+    if (pos.y < -3.0 || Math.abs(pos.z) > FIELD.frontDropZ + 4.5) {
+      spawnOrResetFieldBall(false);
+      return;
+    }
 
-      if (speed < 0.03 && pos.y > 1.35) {
-        ballStallTimerSec += dt;
-        if (ballStallTimerSec >= ConfigMod.CONFIG.physics.ballStallNudgeSec) {
-          ballStallTimerSec = 0;
-          ballBody.velocity.set(0, -0.5, 1.8);
-        }
-      } else {
+    if (speed < 0.03 && pos.y > 1.35) {
+      ballStallTimerSec += dt;
+      if (ballStallTimerSec >= ConfigMod.CONFIG.physics.ballStallNudgeSec) {
         ballStallTimerSec = 0;
+        ballBody.velocity.set(0, -0.5, 1.8);
       }
+    } else {
+      ballStallTimerSec = 0;
     }
+  }
 
-    function handleResize() {
-      if (!containerEl || !renderer || !camera) {
-        return;
-      }
-      const w = containerEl.clientWidth || 800;
-      const h = containerEl.clientHeight || 600;
-      camera.aspect = w / Math.max(1, h);
-      if (StateMod.runtime.phase === 'pusher') {
-        applyCameraPreset(currentCameraPreset);
-      }
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+  function handleResize() {
+    if (!containerEl || !renderer || !camera) {
+      return;
     }
-
-    /**
-     * 3Dクルーン抽選機などが同一WebGLシーン・カメラを共有するためのコンテキスト取得ヘルパー
-     */
-    function getThreeContext() {
-      return {
-        scene: scene,
-        camera: camera,
-        renderer: renderer
-      };
+    const w = containerEl.clientWidth || 800;
+    const h = containerEl.clientHeight || 600;
+    camera.aspect = w / Math.max(1, h);
+    if (StateMod.runtime.phase === 'pusher') {
+      applyCameraPreset(currentCameraPreset);
     }
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  }
 
-    /**
-     * テスト・診断用に現在のプッシャー・傾き・ContactMaterial状態スナップショットを返す
-     */
-    function getDebugGeometrySnapshot() {
-      const pCfg = ConfigMod.CONFIG.physics;
-      const amp = pCfg.pusherAmplitude;
-      const queuedVals = { v1: 0, v5: 0, v50: 0 };
-      for (let i = 0; i < payoutMedalQueue.length; i += 1) {
-        const qv = payoutMedalQueue[i];
-        if (qv === 50) queuedVals.v50 += 1;
-        else if (qv === 5) queuedVals.v5 += 1;
-        else queuedVals.v1 += 1;
-      }
-      const activeVals = { v1: 0, v5: 0, v50: 0 };
-      for (let i = 0; i < activeMedals.length; i += 1) {
-        const av = activeMedals[i].medalValue;
-        if (av === 50) activeVals.v50 += 1;
-        else if (av === 5) activeVals.v5 += 1;
-        else activeVals.v1 += 1;
-      }
-      return {
-        backWallZ: FIELD.backWallZ,
-        pusherMaxForwardRearEdgeZ: pCfg.pusherBaseZ + amp - FIELD.upperDepth * 0.5,
-        pusherMaxForwardFrontEdgeZ: pCfg.pusherBaseZ + amp + FIELD.upperDepth * 0.5,
-        pusherMeshRotationX: pusherMesh ? pusherMesh.rotation.x : 0,
-        pusherBodyQuaternion: pusherBody
-          ? { x: pusherBody.quaternion.x, y: pusherBody.quaternion.y, z: pusherBody.quaternion.z, w: pusherBody.quaternion.w }
-          : null,
-        contactMaterials: {
-          coinStage: contactCoinStage ? { f: contactCoinStage.friction, r: contactCoinStage.restitution } : null,
-          coinCoin: contactCoinCoin ? { f: contactCoinCoin.friction, r: contactCoinCoin.restitution } : null,
-          coinPusher: contactCoinPusher ? { f: contactCoinPusher.friction, r: contactCoinPusher.restitution } : null
-        },
-        worldContactCount: world && Array.isArray(world.contactmaterials) ? world.contactmaterials.length : 0,
-        pusherPhase: pusherPhase,
-        pusherAmplitude: pCfg.pusherAmplitude,
-        pusherStroke: pCfg.pusherAmplitude * 2,
-        activeMedalCount: activeMedals.length,
-        displayWinCount: displayWinCount,
-        activeJpPayoutKind: activeJpPayoutKind,
-        jpPayoutRemainingWin: jpPayoutRemainingWin,
-        jpPayoutTotalWin: jpPayoutTotalWin,
-        queuedMedalCount: payoutMedalQueue.length,
-        queuedMedalValues: queuedVals,
-        activeMedalValues: activeVals,
-        guideWireBottomY: 0.98,
-        hasSideRailDisplays: Boolean(leftOddsTex && rightStockTex),
-        monitorCenterY: MONITOR.centerY,
-        frontSlopeHeight: Number(pCfg.frontSlopeHeight) || 0,
-        chackerSizePercent: Number(pCfg.chackerSizePercent) || 80,
-        sideHoleSizePercent: Number.isFinite(Number(pCfg.sideHoleSizePercent)) ? Number(pCfg.sideHoleSizePercent) : 100,
-        sideHoleHeight: Number.isFinite(Number(pCfg.sideHoleHeight)) ? Number(pCfg.sideHoleHeight) : 0.34,
-        sideHoleOpenLength: (FIELD.frontDropZ + 0.35 - FIELD.sideWallEndZ) * ((Number.isFinite(Number(pCfg.sideHoleSizePercent)) ? Number(pCfg.sideHoleSizePercent) : 100) / 100),
-        sideHoleBlockerVisible: Boolean(leftSideHoleBlockerMesh && leftSideHoleBlockerMesh.visible),
-        chackerHalfOuter: pCfg.ballRadius * 1.1 * ((Number(pCfg.chackerSizePercent) || 80) / 80),
-        frontSlopeAngleRad: Math.atan2(Math.max(0, Number(pCfg.frontSlopeHeight) || 0), Math.max(0.4, pCfg.medalRadius * 2)),
-        hasFrontSlopes: Boolean(leftSlopeMesh && rightSlopeMesh && leftSlopeBody && rightSlopeBody),
-        ballMass: ballBody ? ballBody.mass : pCfg.ballMass,
-        ballActiveOnField: ballActiveOnField,
-        frontDropZ: FIELD.frontDropZ,
-        lowerDepth: FIELD.lowerDepth,
-        lastBallSpawnY: 1.32
-      };
-    }
-
-    GrowPusher.PhysicsPusher = {
-      init: init,
-      initPhysics: initPhysics,
-      applyPhysicsParameters: applyPhysicsParameters,
-      updateFrontSlopesAndChacker: updateFrontSlopesAndChacker,
-      updateSideHoles: updateSideHoles,
-      update: update,
-      applyCameraPreset: applyCameraPreset,
-      insertPlayerMedalAtX: insertPlayerMedalAtX,
-      triggerAutoBurstDrop: triggerAutoBurstDrop,
-      queuePayoutMedals: queuePayoutMedals,
-      startJpPayout: startJpPayout,
-      getActiveJpPayoutKind: getActiveJpPayoutKind,
-      clearPayoutQueue: clearPayoutQueue,
-      spawnMedalEntity: spawnMedalEntity,
-      removeOutOfBoundsOrOldestMedal: removeOutOfBoundsOrOldestMedal,
-      spawnOrResetFieldBall: spawnOrResetFieldBall,
-      refreshBallAppearance: refreshBallAppearance,
-      sync3DBackMonitorReels: sync3DBackMonitorReels,
-      showMonitorSlotBanner: showMonitorSlotBanner,
-      addDisplayWin: addDisplayWin,
-      markBackMonitorDirty: markBackMonitorDirty,
-      getDebugGeometrySnapshot: getDebugGeometrySnapshot,
-      getThreeContext: getThreeContext,
-      handleResize: handleResize
+  /**
+   * 3Dクルーン抽選機などが同一WebGLシーン・カメラを共有するためのコンテキスト取得ヘルパー
+   */
+  function getThreeContext() {
+    return {
+      scene: scene,
+      camera: camera,
+      renderer: renderer
     };
-  }) (window);
+  }
+
+  /**
+   * テスト・診断用に現在のプッシャー・傾き・ContactMaterial状態スナップショットを返す
+   */
+  function getDebugGeometrySnapshot() {
+    const pCfg = ConfigMod.CONFIG.physics;
+    const amp = pCfg.pusherAmplitude;
+    const queuedVals = { v1: 0, v5: 0, v50: 0 };
+    for (let i = 0; i < payoutMedalQueue.length; i += 1) {
+      const qv = payoutMedalQueue[i];
+      if (qv === 50) queuedVals.v50 += 1;
+      else if (qv === 5) queuedVals.v5 += 1;
+      else queuedVals.v1 += 1;
+    }
+    const activeVals = { v1: 0, v5: 0, v50: 0 };
+    for (let i = 0; i < activeMedals.length; i += 1) {
+      const av = activeMedals[i].medalValue;
+      if (av === 50) activeVals.v50 += 1;
+      else if (av === 5) activeVals.v5 += 1;
+      else activeVals.v1 += 1;
+    }
+    return {
+      backWallZ: FIELD.backWallZ,
+      pusherMaxForwardRearEdgeZ: pCfg.pusherBaseZ + amp - FIELD.upperDepth * 0.5,
+      pusherMaxForwardFrontEdgeZ: pCfg.pusherBaseZ + amp + FIELD.upperDepth * 0.5,
+      pusherMeshRotationX: pusherMesh ? pusherMesh.rotation.x : 0,
+      pusherBodyQuaternion: pusherBody
+        ? { x: pusherBody.quaternion.x, y: pusherBody.quaternion.y, z: pusherBody.quaternion.z, w: pusherBody.quaternion.w }
+        : null,
+      contactMaterials: {
+        coinStage: contactCoinStage ? { f: contactCoinStage.friction, r: contactCoinStage.restitution } : null,
+        coinCoin: contactCoinCoin ? { f: contactCoinCoin.friction, r: contactCoinCoin.restitution } : null,
+        coinPusher: contactCoinPusher ? { f: contactCoinPusher.friction, r: contactCoinPusher.restitution } : null
+      },
+      worldContactCount: world && Array.isArray(world.contactmaterials) ? world.contactmaterials.length : 0,
+      pusherPhase: pusherPhase,
+      pusherAmplitude: pCfg.pusherAmplitude,
+      pusherStroke: pCfg.pusherAmplitude * 2,
+      activeMedalCount: activeMedals.length,
+      displayWinCount: displayWinCount,
+      activeJpPayoutKind: activeJpPayoutKind,
+      jpPayoutRemainingWin: jpPayoutRemainingWin,
+      jpPayoutTotalWin: jpPayoutTotalWin,
+      queuedMedalCount: payoutMedalQueue.length,
+      queuedMedalValues: queuedVals,
+      activeMedalValues: activeVals,
+      guideWireBottomY: 0.98,
+      hasSideRailDisplays: Boolean(leftOddsTex && rightStockTex),
+      monitorCenterY: MONITOR.centerY,
+      frontSlopeHeight: Number(pCfg.frontSlopeHeight) || 0,
+      chackerSizePercent: Number(pCfg.chackerSizePercent) || 80,
+      sideHoleSizePercent: Number.isFinite(Number(pCfg.sideHoleSizePercent)) ? Number(pCfg.sideHoleSizePercent) : 100,
+      sideHoleHeight: Number.isFinite(Number(pCfg.sideHoleHeight)) ? Number(pCfg.sideHoleHeight) : 0.34,
+      sideHoleOpenLength: (FIELD.frontDropZ + 0.35 - FIELD.sideWallEndZ) * ((Number.isFinite(Number(pCfg.sideHoleSizePercent)) ? Number(pCfg.sideHoleSizePercent) : 100) / 100),
+      sideHoleBlockerVisible: Boolean(leftSideHoleBlockerMesh && leftSideHoleBlockerMesh.visible),
+      chackerHalfOuter: pCfg.ballRadius * 1.1 * ((Number(pCfg.chackerSizePercent) || 80) / 80),
+      frontSlopeAngleRad: Math.atan2(Math.max(0, Number(pCfg.frontSlopeHeight) || 0), Math.max(0.4, pCfg.medalRadius * 2)),
+      hasFrontSlopes: Boolean(leftSlopeMesh && rightSlopeMesh && leftSlopeBody && rightSlopeBody),
+      ballMass: ballBody ? ballBody.mass : pCfg.ballMass,
+      ballActiveOnField: ballActiveOnField,
+      frontDropZ: FIELD.frontDropZ,
+      lowerDepth: FIELD.lowerDepth,
+      lastBallSpawnY: 1.32
+    };
+  }
+
+  GrowPusher.PhysicsPusher = {
+    init: init,
+    initPhysics: initPhysics,
+    applyPhysicsParameters: applyPhysicsParameters,
+    updateFrontSlopesAndChacker: updateFrontSlopesAndChacker,
+    updateSideHoles: updateSideHoles,
+    update: update,
+    applyCameraPreset: applyCameraPreset,
+    insertPlayerMedalAtX: insertPlayerMedalAtX,
+    triggerAutoBurstDrop: triggerAutoBurstDrop,
+    queuePayoutMedals: queuePayoutMedals,
+    startJpPayout: startJpPayout,
+    getActiveJpPayoutKind: getActiveJpPayoutKind,
+    clearPayoutQueue: clearPayoutQueue,
+    spawnMedalEntity: spawnMedalEntity,
+    removeOutOfBoundsOrOldestMedal: removeOutOfBoundsOrOldestMedal,
+    spawnOrResetFieldBall: spawnOrResetFieldBall,
+    refreshBallAppearance: refreshBallAppearance,
+    sync3DBackMonitorReels: sync3DBackMonitorReels,
+    showMonitorSlotBanner: showMonitorSlotBanner,
+    addDisplayWin: addDisplayWin,
+    markBackMonitorDirty: markBackMonitorDirty,
+    getDebugGeometrySnapshot: getDebugGeometrySnapshot,
+    getThreeContext: getThreeContext,
+    handleResize: handleResize
+  };
+})(window);
