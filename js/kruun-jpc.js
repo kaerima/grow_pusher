@@ -1058,8 +1058,8 @@
     if (code === 'RANK_UP_2') return 'ランクUP\nx2';
     if (code === 'RANK_UP_3') return 'ランクUP\nx3';
     if (code === 'RANK_UP_4') return 'ランクUP\nx4';
-    if (code === 'GROW_JPC') return 'Grow\nJP';
-    if (code === 'RAINBOW_JPC') return 'Rainbow\nJP';
+    if (code === 'GROW_JPC') return 'Grow\nJPC';
+    if (code === 'RAINBOW_JPC') return 'Rainbow\nJPC';
     if (code === 'RAINBOW_JP') return 'Rainbow\nJP';
     if (code === 'SP_ITEM_CHANCE') return 'SP\nITEM';
     if (code === 'ITEM_1') return 'ITEM';

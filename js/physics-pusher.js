@@ -169,7 +169,7 @@
     pusherCenterY: 0.46,
     backWallZ: -4.35,
     sideWallEndZ: 1.85,
-    insertBaseZ: -3.35
+    insertBaseZ: -3.6
   });
 
   // 3D背面モニター寸法・レイアウト定数 (Canvas 1024 x 640)
@@ -1939,13 +1939,13 @@
 
     manualInsertCooldownSec = 0.085;
     const clampedX = Math.max(-3.7, Math.min(3.7, dropX));
-    // 背面壁(Z=-4.35) + メダル半径(0.56) + 余白(0.14) = -3.65 より必ず手前へ投入
-    const minSafeInsertZ = FIELD.backWallZ + ConfigMod.CONFIG.physics.medalRadius + 0.14;
+    // 背面壁(Z=-4.35) + メダル半径(0.68) + 余白(0.04) = -3.63 より必ず手前（スロット真下）へ投入
+    const minSafeInsertZ = FIELD.backWallZ + ConfigMod.CONFIG.physics.medalRadius + 0.04;
     const insertZ = typeof overrideZ === 'number'
       ? Math.max(minSafeInsertZ, Math.min(-0.8, overrideZ))
-      : Math.max(minSafeInsertZ, FIELD.insertBaseZ + (Math.random() - 0.5) * 0.36);
-    // 透過防止のため過度な落下高度・初速を避けて上段プッシャー直上から滑らかに着地させる
-    spawnMedalEntity(clampedX, 1.75, insertZ, true);
+      : Math.max(minSafeInsertZ, FIELD.insertBaseZ + (Math.random() - 0.5) * 0.2);
+    // スロット真下（背面モニターの説明文の上あたり: py=456付近 -> Y≈3.33）から投入
+    spawnMedalEntity(clampedX, 3.33, insertZ, true);
 
     const res = StateMod.recordMedalInserted();
     if (res.bonusWin > 0) {
@@ -1991,7 +1991,7 @@
       for (let i = 0; i < backRowCount; i += 1) {
         const t = backRowCount === 1 ? 0.5 : i / (backRowCount - 1);
         const x = -3.4 + t * 6.8 + (Math.random() - 0.5) * 0.1;
-        if (!insertPlayerMedalAtX(x, -3.55)) {
+        if (!insertPlayerMedalAtX(x, -3.6)) {
           break;
         }
         inserted += 1;
@@ -1999,7 +1999,7 @@
       for (let j = 0; j < frontRowCount; j += 1) {
         const t = frontRowCount === 1 ? 0.5 : j / (frontRowCount - 1);
         const x = -3.0 + t * 6.0 + (Math.random() - 0.5) * 0.1;
-        if (!insertPlayerMedalAtX(x, -2.35)) {
+        if (!insertPlayerMedalAtX(x, -2.85)) {
           break;
         }
         inserted += 1;
@@ -2274,9 +2274,9 @@
     }
 
     const spawnX = (Math.random() - 0.5) * 1.1;
-    ballBody.position.set(spawnX, 1.32, 2.35);
-    ballBody.velocity.set(0, -0.25, 0.15);
-    ballBody.angularVelocity.set(1.2, 0.2, 0);
+    ballBody.position.set(spawnX, 2.4, 2.35);
+    ballBody.velocity.set(0, 0, 0);
+    ballBody.angularVelocity.set(0, 0, 0);
     ballBody.quaternion.set(0, 0, 0, 1);
 
     ballActiveOnField = true;
